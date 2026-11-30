@@ -66,6 +66,9 @@ struct CoachStageView: View {
     @State private var textReply: CoachMessage?
     /// When it started writing out, so it doesn't re-type when redrawn.
     @State private var textReplyShownAt = Date()
+    /// When the app was last opened; replies from before it stay in the thread.
+    @State private var openedAt = Date()
+    @State private var leftAt: Date?
     /// When the open question (swap offer, rest day) was put to you; spoken
     /// answers only count for a little while after. Taps always do.
     @State private var questionAskedAt: Date?
@@ -342,13 +345,16 @@ struct CoachStageView: View {
         appModel.messages.last { $0.role == .coach && !$0.isPendingCoachReply }
     }
 
-    /// Captions mode keeps the last reply on screen; one from an earlier
-    /// session isn't a reply any more. Opening the app to yesterday's
-    /// workout recap read like an unexplained block of text.
-    private static func isFresh(_ message: CoachMessage, now: Date = Date()) -> Bool {
-        now.timeIntervalSince(message.timestamp) < 2 * 60 * 60
-            && Calendar.current.isDate(message.timestamp, inSameDayAs: now)
+    /// Captions mode keeps the last reply on screen; one from before you
+    /// opened the app isn't a reply any more. Opening to the last thing
+    /// Coach said, even minutes ago, read like an unexplained block of text.
+    private static func isFresh(_ message: CoachMessage, openedAt: Date, now: Date = Date()) -> Bool {
+        message.timestamp > openedAt
+            && now.timeIntervalSince(message.timestamp) < 2 * 60 * 60
     }
+
+    /// Away this long and coming back counts as opening the app again.
+    private static let reopenAfter: TimeInterval = 60
 
     private static let space = "coachStage"
     @Namespace private var cardSpace
@@ -862,12 +868,31 @@ struct CoachStageView: View {
     /// session carries the app). Coming back, pick the mic up if it dropped
     /// while away.
     private func scenePhaseChanged(_ phase: ScenePhase) {
+        noteReopen(phase)
         guard appModel.activeWorkout != nil || guided != nil, conversationActive, !live.isActive else { return }
         switch phase {
         case .background:
             try? AudioHub.shared.start()
         case .active:
             if !voiceInput.isListening, !voice.isSpeaking { resumeListening() }
+        default:
+            break
+        }
+    }
+
+    /// Back after a while away, outside a workout or conversation: a clean
+    /// screen, not the reply you left on it.
+    private func noteReopen(_ phase: ScenePhase) {
+        switch phase {
+        case .background:
+            leftAt = Date()
+        case .active:
+            guard let left = leftAt else { return }
+            leftAt = nil
+            guard Date().timeIntervalSince(left) > Self.reopenAfter,
+                  appModel.activeWorkout == nil, guided == nil, !conversationActive else { return }
+            openedAt = Date()
+            textReply = nil
         default:
             break
         }
@@ -1085,7 +1110,7 @@ struct CoachStageView: View {
                 .onTapGesture { withAnimation(MyoTheme.Motion.fade) { textReply = nil } }
                 .accessibilityAction(named: "Dismiss") { textReply = nil }
         case .rest:
-            if !speaksReplies, let message = lastCoachMessage, Self.isFresh(message) {
+            if !speaksReplies, let message = lastCoachMessage, Self.isFresh(message, openedAt: openedAt) {
                 // Muted: text is the only way the reply reaches you.
                 VStack(spacing: MyoTheme.Spacing.sm) {
                     ScrollView {
