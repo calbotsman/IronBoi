@@ -41,7 +41,7 @@ Everything here matches what the app does in build 74 and what
 
 **Privacy Policy URL:** `https://iron-boi.vercel.app/privacy-policy.html`
 
-**Copyright:** `2026 The Combination Rule`
+**Copyright:** `2026 The Combination Rule LLC`
 
 **Screenshots:** 6.9" iPhone (required): onboarding, coach mid-set with rep count, workout card, captions + sound sheet, recovery offer, history. Plus Apple Watch screenshots (workout page, heart rate page).
 
