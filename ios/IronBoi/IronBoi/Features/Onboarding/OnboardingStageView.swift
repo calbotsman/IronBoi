@@ -69,7 +69,6 @@ struct OnboardingStageView: View {
     @State private var gearHeard: [String] = []
     /// Voice mode, "about you": what's been heard so far, filled live.
     @State private var heardAbout = HeardMetrics()
-    @State private var showFullAbout = false
     /// The health card's page, and whether the coach is reading the answers
     /// back before saving them (voice mode).
     @State private var safetyPage = 0
@@ -494,12 +493,10 @@ struct OnboardingStageView: View {
                     answer(safety.answer, chip: safety.chip, content: safety.chip)
                 }
             case .aboutYou:
-                if voiceMode && !showFullAbout {
-                    MetricsReadout(heard: heardAbout, metric: about.metric) { showFullAbout = true }
-                } else {
-                    AboutYouCard(about: $about) {
-                        answer(about.answer, chip: about.chip, content: about.chip)
-                    }
+                // Editable from the start, by voice or by hand: what you say
+                // lands in these fields as you say it (no "Edit" step).
+                AboutYouCard(about: $about) {
+                    answer(about.answer, chip: about.chip, content: about.chip)
                 }
             case .customize:
                 ColorCard(coachHex: $coachHex) {
@@ -968,11 +965,12 @@ struct OnboardingStageView: View {
     private func fillMetricsLive(_ text: String) {
         guard voiceMode, let step, case .aboutYou = step.kind, !text.isEmpty else { return }
         heardAbout.merge(HeardMetrics.parse(text))
-        guard heardAbout.complete else { return }
+        // Into the editable fields as soon as each is heard.
         if let age = heardAbout.age { about.age = age }
         if let cm = heardAbout.heightCm { about.heightCm = cm }
         if let kg = heardAbout.weightKg { about.weightKg = kg }
-        about.sex = heardAbout.sex
+        if let sex = heardAbout.sex { about.sex = sex }
+        guard heardAbout.complete else { return }
         voiceInput.release()
         heardAbout = HeardMetrics()
         answer(about.answer, chip: about.chip, content: about.chip)
@@ -1788,55 +1786,6 @@ struct HeardMetrics: Equatable {
         else if t.range(of: #"\b(female|woman|girl|lady)\b"#, options: .regularExpression) != nil { out.sex = "female" }
         else if t.range(of: #"\b(male|man|guy|dude)\b"#, options: .regularExpression) != nil { out.sex = "male" }
         return out
-    }
-}
-
-/// Voice mode, "about you": four slots that fill in as you speak.
-private struct MetricsReadout: View {
-    let heard: HeardMetrics
-    let metric: Bool
-    let onEdit: () -> Void
-
-    var body: some View {
-        VStack(spacing: MyoTheme.Spacing.sm) {
-            HStack(spacing: 8) {
-                slot("Age", heard.age.map(String.init))
-                slot("Height", heard.heightCm.map(height))
-                slot("Weight", heard.weightKg.map(weight))
-                slot("Sex", heard.sex.map { key in AboutYou.sexes.first { $0.key == key }?.label ?? key })
-            }
-            Button("Edit", action: onEdit)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(MyoColor.Text.secondary.color)
-        }
-    }
-
-    private func slot(_ label: String, _ value: String?) -> some View {
-        VStack(spacing: 2) {
-            Text(label.uppercased())
-                .font(.system(.caption2, design: .monospaced).weight(.medium))
-                .foregroundStyle(MyoColor.Text.tertiary.color)
-            Text(value ?? "–")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(value == nil ? MyoColor.Text.disabled.color : MyoColor.Text.primary.color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .contentTransition(.numericText())
-        }
-        .frame(maxWidth: .infinity, minHeight: 56)
-        .myoGlass(tint: value == nil ? nil : MyoTheme.Colors.coachAmber.opacity(0.25),
-                  in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: value)
-    }
-
-    private func height(_ cm: Int) -> String {
-        if metric { return "\(cm) cm" }
-        let inches = Int((Double(cm) / 2.54).rounded())
-        return "\(inches / 12)′\(inches % 12)″"
-    }
-
-    private func weight(_ kg: Double) -> String {
-        metric ? "\(Int(kg.rounded())) kg" : "\(Int((kg / 0.453592).rounded())) lb"
     }
 }
 
