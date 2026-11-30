@@ -39,7 +39,7 @@ Everything here matches what the app does in build 74 and what
 
 **Marketing URL:** optional
 
-**Privacy Policy URL:** **needs hosting**: see §5.
+**Privacy Policy URL:** `https://iron-boi.vercel.app/privacy-policy.html`
 
 **Copyright:** `2026 The Combination Rule`
 
@@ -104,7 +104,7 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 
 ## 5. Still to do before pressing Submit
 
-1. **Host the privacy policy** publicly and paste its URL (§1). `legal/privacy-policy.html` is self-contained and ready.
+1. ~~Host the privacy policy~~ Done: https://iron-boi.vercel.app/privacy-policy.html (`public/privacy-policy.html`; keep in sync with `legal/`).
 2. **Legal read** of `legal/privacy-policy.md`: it covers health data, AI voice providers and social.
 3. **Screenshots** (iPhone 6.9" + Watch).
 4. **Full device run on build 74** against prod: onboarding → workout → Health saved → live voice.
