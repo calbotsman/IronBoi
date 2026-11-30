@@ -5,7 +5,7 @@
 **Effective date:** 2026-06-02
 **Last updated:** 2026-11-05
 
-This is the privacy policy for **MYO** ("MYO," "we," "us"), an AI fitness coaching app for iOS published under the App Store name "IronBoi" by The Combination Rule (bundle identifier `com.thecombinationrule.ironboi`).
+This is the privacy policy for **MYO** ("MYO," "we," "us"), an AI fitness coaching app for iOS published on the App Store by The Combination Rule LLC (bundle identifier `com.thecombinationrule.ironboi`).
 
 If you have questions about this policy or your data, contact us at **support@thecombinationrule.com**.
 
@@ -174,7 +174,7 @@ Minor wording changes (clarifications, typos, structural cleanup) we will silent
 
 ## 13. Contact
 
-**The Combination Rule**
+**The Combination Rule LLC**
 support@thecombinationrule.com
 
 For privacy-specific requests (access, deletion, portability), put "Privacy request" in the subject line and we will respond within 30 days.
