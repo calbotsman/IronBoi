@@ -51,9 +51,17 @@ struct LiveStatsPill: View {
                     Text("\(heart.bpm)")
                         .monospacedDigit()
                         .contentTransition(.numericText())
+                    // Where it's read from: with no Watch on, a number
+                    // from the AirPods looked made up.
+                    if let source = heart.source {
+                        Image(systemName: Self.symbol(for: source))
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(MyoColor.Text.secondary.color)
+                    }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Heart rate \(heart.bpm)" + (heart.zone.map { ", zone \($0)" } ?? ""))
+                .accessibilityLabel("Heart rate \(heart.bpm)" + (heart.zone.map { ", zone \($0)" } ?? "")
+                                    + (heart.source.map { ", from your \(Self.name(for: $0))" } ?? ""))
             }
             if let kcal = vitals.kcal {
                 if vitals.heart != nil { divider }
@@ -140,6 +148,22 @@ struct LiveStatsPill: View {
     private func setShown(_ value: Bool) {
         withAnimation(.spring(response: 0.36, dampingFraction: 0.8)) { shown = value }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+    }
+
+    static func symbol(for source: HeartSample.Source) -> String {
+        switch source {
+        case .watch: return "applewatch"
+        case .strap: return "waveform.path.ecg"
+        case .airpods: return "airpodspro"
+        }
+    }
+
+    static func name(for source: HeartSample.Source) -> String {
+        switch source {
+        case .watch: return "Watch"
+        case .strap: return "heart strap"
+        case .airpods: return "headphones"
+        }
     }
 
     static func clock(_ seconds: Int) -> String {
