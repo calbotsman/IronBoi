@@ -70,15 +70,20 @@ struct AIConsentView: View {
                             .myoStyle(.body)
                             .foregroundStyle(MyoColor.Text.secondary.color)
 
-                        Link("Read the privacy policy", destination: MyoLinks.privacyPolicy)
-                            .font(.body.weight(.semibold))
                     }
                     .padding(.horizontal, MyoTheme.Spacing.lg)
                     .padding(.top, MyoTheme.Spacing.xl)
                     .padding(.bottom, MyoTheme.Spacing.lg)
                 }
 
+                // Pinned under the scrolling text, so the policy link and both
+                // answers are always on screen at any phone or text size.
+                MyoHairline()
                 VStack(spacing: MyoTheme.Spacing.sm) {
+                    Link("Read the privacy policy", destination: MyoLinks.privacyPolicy)
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+
                     Button(action: onAgree) {
                         Text("I agree")
                             .font(.body.weight(.semibold))
@@ -97,7 +102,11 @@ struct AIConsentView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                // The pinned controls stop growing here so the text above keeps
+                // most of the screen at the largest accessibility sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(.horizontal, MyoTheme.Spacing.lg)
+                .padding(.top, MyoTheme.Spacing.sm)
                 .padding(.bottom, MyoTheme.Spacing.lg)
             }
         }
