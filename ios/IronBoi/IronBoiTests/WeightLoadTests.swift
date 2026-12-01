@@ -238,6 +238,16 @@ final class WeightPhrasingTests: XCTestCase {
         XCTAssertEqual(resolve("30 pounds each side", current: 25, .each), WeightResolution(pounds: 30))
         // No weight word: "10 each side" is reps on a one-sided lift.
         XCTAssertNil(WeightLoad.request(in: "10 each side"))
+        // Said in passing, on a lift with no "barbell" in its name.
+        let casual = WeightLoad.request(in: "I put 25 lb plates on each side")
+        XCTAssertEqual(casual, WeightRequest(change: .to(25), stated: .each, perSide: true))
+        XCTAssertEqual(WeightLoad.plateBasis(for: "Bench Press"), .bar)
+        XCTAssertEqual(WeightLoad.plateBasis(for: "Back Squat"), .bar)
+        XCTAssertEqual(WeightLoad.plateBasis(for: "Leg Press"), .total)
+        XCTAssertEqual(WeightLoad.plateBasis(for: "Smith Machine Squat"), .total)
+        XCTAssertEqual(WeightLoad.plateBasis(for: "Dumbbell Bench Press"), .each)
+        XCTAssertEqual(WeightLoad.resolve(casual!, current: 135, basis: WeightLoad.plateBasis(for: "Bench Press")),
+                       WeightResolution(pounds: 95, platesPerSide: 25))
         XCTAssertEqual(WeightLoad.confirmation(WeightResolution(pounds: 95, platesPerSide: 25), exercise: "Deadlift", short: "Deadlift"),
                        "Deadlift: 25 a side on a 45 bar, 95 pounds total.")
     }
