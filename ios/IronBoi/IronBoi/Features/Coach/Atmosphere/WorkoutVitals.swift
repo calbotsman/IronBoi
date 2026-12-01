@@ -14,6 +14,8 @@ final class WorkoutVitals: ObservableObject {
     struct Heart: Equatable {
         let bpm: Int
         let zone: Int?
+        /// The device it's read from, shown beside the number.
+        var source: HeartSample.Source? = nil
     }
 
     /// The pill's third number: what matters for the part of the workout
@@ -74,7 +76,7 @@ final class WorkoutVitals: ObservableObject {
         // The hub's zone: 10 s smoothed and held 15 s (ZoneTracker), so wrist
         // noise doesn't flip the colors.
         let zone = sample != nil ? hub.zone : nil
-        let shownHeart = sample.map { Heart(bpm: $0.bpm, zone: zone) }
+        let shownHeart = sample.map { Heart(bpm: $0.bpm, zone: zone, source: $0.source) }
         if heart != shownHeart { heart = shownHeart }
 
         if let rate = CalorieEstimate.perMinute(bpm: sample?.bpm, weightKg: profile.weightKg,
