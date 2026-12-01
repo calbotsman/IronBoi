@@ -58,13 +58,17 @@ For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking 
 | Contact Info → **Name** | From Sign in with Apple, if shared |
 | Contact Info → **Email Address** | From Sign in with Apple (may be a relay address) |
 | Identifiers → **User ID** | Firebase account ID |
-| Health & Fitness → **Health** | Live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
+| Health & Fitness → **Health** | Health-screen answers from setup (conditions such as heart, blood pressure, diabetes, pregnancy; symptoms; doctor's clearance), injuries or limitations, height and weight; live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
 | Health & Fitness → **Fitness** | Workouts, sets, reps, weights |
 | User Content → **Audio Data** | Live voice streams your mic to OpenAI or Google while a live conversation is open; not stored |
 | User Content → **Other User Content** | Coach conversation, memory facts, daily checks |
+| **Sensitive Info** | The health screen asks about pregnancy and a baby in the last year; Apple lists pregnancy and childbirth information under Sensitive Info |
+| **Other Data** | Age, sex or gender, goals, equipment, schedule (profile) |
 | Usage Data → **Product Interaction** | Daily message/token counters for per-user spend caps |
 
-Not collected: location, contacts, photos, browsing, purchases, financial info, sensitive info beyond the above, diagnostics, advertising data.
+Not collected: location, contacts, photos, browsing, purchases, financial info, diagnostics, advertising data.
+
+The app's `PrivacyInfo.xcprivacy` does not yet list Sensitive Info, Other Data or Product Interaction. The App Store Connect answers above are what Apple shows on the store page; add the three types to the manifest in the next build so the two agree.
 
 Social ("Train with friends") ships switched off. If it's turned on before submission, add: Contact Info → Name (first name shown to friends) is already covered above; nothing else new.
 
@@ -78,6 +82,9 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 - User-generated content shared with other users: No (social is off; if on, only first name + trained-today + streak)
 - AI chatbot / generated content: Yes
 - Medical or treatment information: Infrequent/Mild (health screen, injury triage that refers to a clinician)
+- Health or wellness topics: Yes
+
+The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating.
 
 ---
 
@@ -92,7 +99,9 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 >
 > Permissions are asked only when used: Microphone and Speech Recognition (talking to the coach), Apple Health (optional, off by default: save workouts; read resting heart rate/HRV/sleep for recovery), Notifications (optional training reminders).
 >
-> Live voice streams microphone audio directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open, disclosed in the privacy policy and switchable under You → Your coach.
+> The coach is AI. Typed and dictated messages, with the user's profile and training history, go to Google's Gemini model through OpenRouter. Live voice streams microphone audio and the same coaching context directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open. Both are named in the privacy policy (sections 2, 3 and 11); live voice is switchable under You → Your coach.
+>
+> Account deletion: profile icon on the coach screen → Account → Delete account….
 >
 > Apple Watch: starting a workout on iPhone opens MYO on a paired Watch for live heart rate.
 >
@@ -105,7 +114,7 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 ## 5. Still to do before pressing Submit
 
 1. ~~Host the privacy policy~~ Done: https://iron-boi.vercel.app/privacy-policy.html (`public/privacy-policy.html`; keep in sync with `legal/`).
-2. **Legal read** of `legal/privacy-policy.md`: it covers health data, AI voice providers and social.
+2. ~~Legal read~~ Done 2026-12-01 (not by a lawyer). Policy, hosted page and sections 2 to 4 here now match the code. Three things in the app itself still need a code change before submitting: a privacy policy link inside the app, a one-time consent screen naming the AI providers before the first coach message, and account deletion that also removes the Firebase sign-in record and revokes the Sign in with Apple token. See the legal-read PR for detail and the list for a lawyer.
 3. **Screenshots** (iPhone 6.9" + Watch).
 4. **Full device run on build 74** against prod: onboarding → workout → Health saved → live voice.
 5. In App Store Connect, choose build 74 for version 1.0 and submit.
