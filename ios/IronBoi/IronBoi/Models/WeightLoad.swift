@@ -136,6 +136,20 @@ enum WeightLoad {
         return .total
     }
 
+    /// The basis for plate maths ("25s on each side"). A lift counted as a
+    /// plain total whose name is a barbell lift ("Bench Press", "Back Squat")
+    /// is a bar here: plates a side only go on a bar, unless the name says
+    /// machine. Server mirror: workoutWeightTool.ts `plateBasis`.
+    static func plateBasis(for exerciseName: String) -> LoadBasis {
+        let basis = basis(for: exerciseName)
+        guard basis == .total else { return basis }
+        let lower = exerciseName.lowercased()
+        func has(_ pattern: String) -> Bool { lower.range(of: pattern, options: .regularExpression) != nil }
+        if has(#"\b(machine|cable|smith|hack|sled|landmine|band|leg press|chest press|pulldown|pec|t[- ]?bar|seated row)\b"#) { return .total }
+        return has(#"\b(bench|squats?|deadlifts?|rdls?|press|rows?|curls?|thrusts?|good mornings?|shrugs?|lunges?|cleans?|snatch(es)?)\b"#)
+            ? .bar : .total
+    }
+
     // MARK: - Saying it
 
     /// "35", "37.5".

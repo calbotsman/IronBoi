@@ -17,10 +17,17 @@ extension AppModel {
     func applyWeightRequest(_ request: WeightRequest, exerciseIndex: Int, guess: Bool) -> WeightResolution? {
         guard let workout = activeWorkout, workout.exercises.indices.contains(exerciseIndex) else { return nil }
         let exercise = workout.exercises[exerciseIndex]
-        let result = WeightLoad.resolve(request, current: workingWeight(for: exercise),
-                                        basis: WeightLoad.basis(for: exercise.name), guess: guess)
+        let result = resolveWeight(request, for: exercise, guess: guess)
         setWorkoutExerciseWeight(exerciseIndex: exerciseIndex, weight: result.pounds)
         return result
+    }
+
+    /// What a weight phrase comes to on this lift. Plates "a side" are read
+    /// against a bar when the lift's name is a barbell lift.
+    func resolveWeight(_ request: WeightRequest, for exercise: ActiveWorkoutExercise, guess: Bool) -> WeightResolution {
+        WeightLoad.resolve(request, current: workingWeight(for: exercise),
+                           basis: request.perSide ? WeightLoad.plateBasis(for: exercise.name) : WeightLoad.basis(for: exercise.name),
+                           guess: guess)
     }
 
     /// The exercise a tool named, or the one you're on.
@@ -48,13 +55,15 @@ extension AppModel {
             return kilos ? (value * 2.20462 / 2.5).rounded() * 2.5 : value
         }
         let stated = (args["basis"] as? String).flatMap(WeightRequest.Stated.init(rawValue:))
+        // "25s on each side": plates on each end of a bar.
+        let perSide = (args["basis"] as? String) == "per_side"
         let request: WeightRequest
         switch (pounds("weight"), pounds("change")) {
         case (nil, nil):
             weightQuestion = WeightQuestion(exerciseName: exercise.name, at: Date())
             return ["ok": true, "waitingForNumber": true, "say": "Ask how heavy, briefly: \"Up to what?\""]
-        case (let to?, nil): request = WeightRequest(change: .to(to), stated: stated)
-        case (nil, let by?): request = WeightRequest(change: .by(by), stated: stated)
+        case (let to?, nil): request = WeightRequest(change: .to(to), stated: stated, perSide: perSide)
+        case (nil, let by?): request = WeightRequest(change: .by(by), stated: stated, perSide: perSide)
         default: return ["ok": false, "error": "weight_or_change_not_both"]
         }
         guard let result = applyWeightRequest(request, exerciseIndex: index, guess: false) else {
@@ -63,7 +72,8 @@ extension AppModel {
         weightQuestion = nil
         return ["ok": true, "exercise": exercise.name, "nowLb": result.pounds,
                 "shown": WeightLoad.label(result.pounds, for: exercise.name),
-                "say": "Confirm in one short sentence: \(exercise.name) at \(WeightLoad.spoken(result.pounds, for: exercise.name))."]
+                "say": "Confirm in one short sentence: \(exercise.name) at \(WeightLoad.spoken(result.pounds, for: exercise.name))"
+                    + (result.platesPerSide.map { " (\(WeightLoad.number($0)) a side on a \(WeightLoad.number(WeightLoad.barPounds)) bar)" } ?? "") + "."]
     }
 
     /// Applies one set_workout_weight decision from the text coach. It

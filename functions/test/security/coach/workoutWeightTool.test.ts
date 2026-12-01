@@ -40,6 +40,24 @@ describe("set_workout_weight", () => {
     expect(bench.result.nowLb).toBe(155);
   });
 
+  // 2026-11-30: "I put 25 lb plates on each side" wasn't understood.
+  it("reads plates a side as both sides plus the bar", () => {
+    const bench = { ...live, exercise: "Barbell Bench Press", weightLb: 135 };
+    const set = runSetWorkoutWeight({ weight: 25, basis: "per_side" }, bench);
+    expect(set.action).toEqual({ type: "set_weight", exerciseName: "Barbell Bench Press", toLb: 95 });
+    expect(set.result.nowLb).toBe(95);
+    expect(String(set.result.say)).toContain("25 a side on a 45 bar");
+    expect(runSetWorkoutWeight({ change: 10, basis: "per_side" }, bench).action).toMatchObject({ byLb: 20 });
+    // A barbell lift named without "barbell" is still a bar; a machine isn't.
+    const plain = { ...live, exercise: "Bench Press", exercises: ["Bench Press", "Leg Press"], weightLb: 135 };
+    expect(runSetWorkoutWeight({ weight: 25, basis: "per_side" }, plain).result.nowLb).toBe(95);
+    expect(runSetWorkoutWeight({ weight: 45, basis: "per_side", exerciseName: "Leg Press" }, plain).action)
+      .toMatchObject({ toLb: 90 });
+    // Two dumbbells: "each side" is each hand.
+    expect(runSetWorkoutWeight({ weight: 30, basis: "per_side" }, live).action).toMatchObject({ toLb: 30 });
+    expect(SET_WORKOUT_WEIGHT.description).toContain("per_side");
+  });
+
   it("converts kilos onto the 2.5 lb grid like the phone does", () => {
     expect(runSetWorkoutWeight({ weight: 20, unit: "kg" }, live).action).toMatchObject({ toLb: 45 });
   });

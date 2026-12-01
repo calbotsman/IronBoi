@@ -2124,10 +2124,7 @@ struct CoachStageView: View {
                 // Sets still open (not targetSets − done: those can disagree
                 // after sets are ticked out of order and the count changed).
                 // "It was 2 sets at 10 with 50 pounds": the weight too.
-                let weight: Double? = {
-                    guard case .to(let pounds)? = weightRequest(in: text)?.change else { return nil }
-                    return pounds
-                }()
+                let weight: Double? = statedWeight(in: text, exerciseIndex: index)
                 let left = exercise.completedSets.filter { !$0.completed }.count
                 let count = max(0, min(logged.sets ?? left, left))
                 guard count > 0 else {
@@ -2147,8 +2144,8 @@ struct CoachStageView: View {
                 let head = count == 1 ? "Set \(last ?? 1) done." : "\(count) sets logged."
                 confirm(count == 1 ? afterSet(head, exerciseIndex: index) : head + restLine(afterSetOn: index))
                 return
-            } else if short, WorkoutVoice.isPastTense(text), let request = weightRequest(in: text),
-                      case .to(let pounds) = request.change, let done = lastWorkedExerciseIndex {
+            } else if short, WorkoutVoice.isPastTense(text), let done = lastWorkedExerciseIndex,
+                      let pounds = statedWeight(in: text, exerciseIndex: done) {
                 // "I did it with a 50 pound kettlebell": the sets you've done
                 // were at 50, so the log and the card say 50.
                 correctDoneWeight(done, to: pounds)
@@ -2204,6 +2201,14 @@ struct CoachStageView: View {
             return nil
         }
         return request
+    }
+
+    /// An exact weight said for a lift ("with 50 pounds", "25s on each
+    /// side" = the bar and two plates), as the number the log holds.
+    private func statedWeight(in text: String, exerciseIndex index: Int) -> Double? {
+        guard let request = weightRequest(in: text), case .to = request.change,
+              let exercises = appModel.activeWorkout?.exercises, exercises.indices.contains(index) else { return nil }
+        return appModel.resolveWeight(request, for: exercises[index], guess: false).pounds
     }
 
     private func applyWeight(_ request: WeightRequest, exerciseIndex index: Int) {

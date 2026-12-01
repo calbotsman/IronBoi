@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { LiveWorkoutState } from "../contracts/coach-agent.js";
-import { loadBasis, weightPhrase } from "../workouts/loadBasis.js";
+import { loadBasis, weightPhrase, type LoadBasis } from "../workouts/loadBasis.js";
 import type { CoachToolDeclaration } from "./modelProvider.js";
 
 /**
@@ -23,6 +23,7 @@ export const SET_WORKOUT_WEIGHT: CoachToolDeclaration = {
     "Use it whenever they say they're going up, down, heavier, lighter or to a number, however they phrase it. " +
     "Send `weight` for a new number (\"bump it to 40\") or `change` for a difference (\"add 5 pounds\" = 5, \"drop 10\" = -10). " +
     "If they gave no number (\"I'm going up\", \"going heavier on this one\"), call it with no weight and no change — the app then listens for the number — and ask \"Up to what?\". " +
+    "Plates on a bar, said per side (\"I put 25s on each side\", \"25 lb plates on each side\", \"a plate a side\" = 45): send the weight of what went on ONE side with basis \"per_side\"; the app adds the other side and the 45 lb bar (25 a side = 95). Never send the plate's number as the whole weight. " +
     "For lifts done with two dumbbells or kettlebells the app counts the weight of ONE of them; send basis \"each\" or \"total\" when they said which, and if it's genuinely unclear ask \"35 each hand?\" before calling.",
   parameters: {
     type: "object",
@@ -33,8 +34,8 @@ export const SET_WORKOUT_WEIGHT: CoachToolDeclaration = {
       unit: { type: "string", enum: ["lb", "kg"], description: "lb unless they said kilos." },
       basis: {
         type: "string",
-        enum: ["each", "total"],
-        description: "For two-dumbbell or two-kettlebell lifts: whether their number is per hand (each) or both together (total). Omit if they didn't say.",
+        enum: ["each", "total", "per_side"],
+        description: "For two-dumbbell or two-kettlebell lifts: whether their number is per hand (each) or both together (total). per_side: the number is the plates on each end of a bar. Omit if they didn't say.",
       },
     },
   },
@@ -45,7 +46,7 @@ export const SetWorkoutWeightArgs = z.object({
   weight: z.number().min(0).max(2000).optional(),
   change: z.number().min(-500).max(500).refine((n) => n !== 0).optional(),
   unit: z.enum(["lb", "kg"]).default("lb"),
-  basis: z.enum(["each", "total"]).optional(),
+  basis: z.enum(["each", "total", "per_side"]).optional(),
 }).strict().refine((a) => a.weight === undefined || a.change === undefined, {
   message: "weight_or_change_not_both",
 });
@@ -58,6 +59,22 @@ export type WorkoutAction =
 /** kg → lb on the 2.5 lb grid, the same as the phone's own parser. */
 function toPounds(value: number, unit: "lb" | "kg"): number {
   return unit === "kg" ? Math.round((value * 2.20462) / 2.5) * 2.5 : value;
+}
+
+/** What "25s a side" sits on: a standard Olympic bar. */
+const BAR_POUNDS = 45;
+
+/**
+ * The basis for plate maths. A lift counted as a plain total whose name is
+ * a barbell lift ("Bench Press", "Back Squat") is a bar here, unless the
+ * name says machine. Mirror of the app's WeightLoad.plateBasis.
+ */
+export function plateBasis(exerciseName: string): LoadBasis {
+  const basis = loadBasis(exerciseName);
+  if (basis !== "total") return basis;
+  if (/\b(machine|cable|smith|hack|sled|landmine|band|leg press|chest press|pulldown|pec|t[- ]?bar|seated row)\b/i.test(exerciseName)) return "total";
+  return /\b(bench|squats?|deadlifts?|rdls?|press|rows?|curls?|thrusts?|good mornings?|shrugs?|lunges?|cleans?|snatch(es)?)\b/i.test(exerciseName)
+    ? "bar" : "total";
 }
 
 function sameName(a: string, b: string): boolean {
@@ -85,10 +102,16 @@ export function runSetWorkoutWeight(
     };
   }
 
-  const basis = loadBasis(named);
+  const perSide = args.basis === "per_side";
+  const basis = perSide ? plateBasis(named) : loadBasis(named);
   const halve = basis === "each" && args.basis === "total";
-  const toLb = args.weight === undefined ? undefined : toPounds(args.weight, args.unit);
-  const byLb = args.change === undefined ? undefined : toPounds(args.change, args.unit);
+  // Plates a side: the phone gets the whole load (both sides, and the bar
+  // for a new weight), so every build of the app lands on the same number.
+  const doubled = perSide && (basis === "bar" || basis === "total");
+  const saidTo = args.weight === undefined ? undefined : toPounds(args.weight, args.unit);
+  const saidBy = args.change === undefined ? undefined : toPounds(args.change, args.unit);
+  const toLb = saidTo === undefined ? undefined : doubled ? (basis === "bar" ? BAR_POUNDS : 0) + 2 * saidTo : saidTo;
+  const byLb = saidBy === undefined ? undefined : doubled ? 2 * saidBy : saidBy;
   // Only the lift they're on has a known current weight here; the phone
   // works out the rest itself.
   const current = sameName(named, live.exercise) ? (live.weightLb ?? 0) : undefined;
@@ -101,7 +124,12 @@ export function runSetWorkoutWeight(
       ok: true,
       exercise: named,
       ...(resulting !== undefined
-        ? { nowLb: resulting, say: `Confirm in one short sentence: ${named} at ${weightPhrase(resulting, named)}.` }
+        ? {
+            nowLb: resulting,
+            say: `Confirm in one short sentence: ${named} at ${weightPhrase(resulting, named)}${
+              doubled && saidTo !== undefined && basis === "bar" ? ` (${saidTo} a side on a ${BAR_POUNDS} bar)` : ""
+            }.`,
+          }
         : { say: "Confirm the change in one short sentence." }),
     },
     action: {
@@ -109,7 +137,7 @@ export function runSetWorkoutWeight(
       exerciseName: named,
       ...(toLb !== undefined ? { toLb } : {}),
       ...(byLb !== undefined ? { byLb } : {}),
-      ...(args.basis ? { basis: args.basis } : {}),
+      ...(args.basis && args.basis !== "per_side" ? { basis: args.basis } : {}),
     },
   };
 }
