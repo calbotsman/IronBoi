@@ -142,20 +142,13 @@ enum WorkoutCoaching {
         "\(move.name), \(move.seconds) seconds\(move.eachSide ? " each side" : "")."
     }
 
-    /// "That's squats done. Strong work. Later today, a couch stretch and a
-    /// figure-four will save your legs tomorrow."
-    static func closeOut(exerciseName: String, short: String, hype: Bool, sayStretches: Bool) -> String {
+    /// "That's squats done. Strong work." The stretches for it come in the
+    /// cooldown at the end, not between lifts.
+    static func closeOut(exerciseName: String, short: String, hype: Bool) -> String {
         let praise = hype
             ? ["Strong work.", "That was solid.", "Nailed it.", "Good stuff."]
             : ["Good work.", "Well done.", "Nice and steady."]
-        var line = "That's \(short) done. \(praise.randomElement()!)"
-        let moves = stretches(after: exerciseName)
-        if sayStretches, !moves.isEmpty {
-            let names = moves.map { $0.name.lowercased() }
-            let list = names.count == 2 ? "a \(names[0]) and a \(names[1])" : "a \(names[0])"
-            line += " Do \(list) after, so it's less sore tomorrow."
-        }
-        return line
+        return "That's \(short) done. \(praise.randomElement()!)"
     }
 
     // MARK: - Rest
