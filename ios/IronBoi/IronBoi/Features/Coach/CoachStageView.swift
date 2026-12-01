@@ -1840,7 +1840,7 @@ struct CoachStageView: View {
             let weight = appModel.workingWeight(for: exercise)
             let load = weight > 0 ? " at \(WeightLoad.number(weight))" : ""
             let side = eachSide(exercise.name) ? " each side" : ""
-            for lead in i == 0 ? ["First up", "Let's go! First up", "Here it is again"] : ["Next up", "Here it is again"] {
+            for lead in i == 0 ? ["First up", "Let's go! First up", "Here it is again"] : ["Next up", "While you rest, next up", "Here it is again"] {
                 lines.append(timed
                     ? "\(lead), \(exercise.name). \(exercise.targetSets) holds of \(exercise.targetReps) seconds\(side)\(load). I'll start the clock once you're in position."
                     : "\(lead), \(exercise.name). \(exercise.targetSets) sets of \(exercise.targetReps)\(side)\(load).")
@@ -1855,11 +1855,6 @@ struct CoachStageView: View {
             }
             let short = Self.short(exercise.name).lowercased()
             lines.append("That's \(short) done.")
-            let stretches = WorkoutCoaching.stretches(after: exercise.name).map { $0.name.lowercased() }
-            if !stretches.isEmpty {
-                let list = stretches.count == 2 ? "a \(stretches[0]) and a \(stretches[1])" : "a \(stretches[0])"
-                lines.append("Do \(list) after, so it's less sore tomorrow.")
-            }
         }
         // The warm-up and the likely cooldown, move by move.
         let warmup = WorkoutCoaching.warmup(for: workout.exercises.map(\.name))
@@ -3436,7 +3431,7 @@ struct CoachStageView: View {
         cancelRest()
         cancelHold()
         lastCloseOut = WorkoutCoaching.closeOut(exerciseName: done.name, short: Self.short(done.name).lowercased(),
-                                                hype: tone == .hype, sayStretches: false)
+                                                hype: tone == .hype)
         AudioHub.log("last set done: finishing the workout")
         Task {
             // Let "Set 2 done" finish first, and a count still going.
@@ -3798,7 +3793,10 @@ struct CoachStageView: View {
             if !replay, let step = appModel.weightChange(for: exercise.name, at: weight) {
                 load += Self.weightStepClause(step)
             }
-            let lead = replay ? "Here it is again" : first ? (tone == .hype ? "Let's go! First up" : "First up") : "Next up"
+            // Said during the rest after the last lift: say so, or naming
+            // the next move sounds like the rest is over.
+            let lead = replay ? "Here it is again" : first ? (tone == .hype ? "Let's go! First up" : "First up")
+                : restEndsAt != nil ? "While you rest, next up" : "Next up"
             let side = eachSide(exercise) ? " each side" : ""
             if ExerciseKnowledge.isCardio(exercise.name) {
                 let length = ExerciseKnowledge.spokenDuration(seconds: ExerciseKnowledge.seconds(exercise.name, target: exercise.targetReps) * max(1, exercise.targetSets))
@@ -3809,13 +3807,15 @@ struct CoachStageView: View {
                 lines.append("\(lead), \(exercise.name). \(exercise.targetSets) sets of \(exercise.targetReps)\(side)\(load).")
             }
             cues.append(.hold(0))
-            // Close out the lift you just finished: well done, it's done,
-            // what to stretch so it's less sore tomorrow. Then next up.
+            // Close out the lift you just finished: well done, it's done.
+            // Then next up. No stretches here: "do a couch stretch", then
+            // straight into the next move, sounded like two instructions
+            // at once. The cooldown at the end walks through them.
             if let previous, workout.exercises.indices.contains(previous) {
                 let done = workout.exercises[previous]
                 if done.completedSetCount > 0 {
                     lines.insert(WorkoutCoaching.closeOut(exerciseName: done.name, short: Self.short(done.name).lowercased(),
-                                                          hype: tone == .hype, sayStretches: style == .full),
+                                                          hype: tone == .hype),
                                  at: 0)
                     cues.insert(.hold(0), at: 0)
                 }
