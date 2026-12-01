@@ -372,8 +372,8 @@ final class AppModel: NSObject, ObservableObject {
     // Functions SDK. The SDK automatically attaches the App Check token
     // (Phase 3.2) and the Firebase Auth ID token. The backend tombstones
     // the account at deletedAccounts/{uid}, recursively wipes
-    // users/{uid}/**, then revokes refresh tokens so any other
-    // signed-in sessions can't keep making calls.
+    // users/{uid}/**, revokes refresh tokens so any other signed-in
+    // sessions can't keep making calls, then deletes the sign-in record.
     //
     // After backend success we signOut locally — that triggers the auth
     // state listener which clears all subscriptions + cached state.
@@ -399,6 +399,7 @@ final class AppModel: NSObject, ObservableObject {
         do {
             let callable = callableFunctions.httpsCallable("deleteAccount")
             _ = try await callable.call([:] as [String: Any])
+            if let uid = Auth.auth().currentUser?.uid { AIConsent.clear(for: uid) }
             // Server wipe succeeded — locally drop the session. The auth
             // state listener attached in start() will fire user=nil and
             // tear down listeners + clear cached state.

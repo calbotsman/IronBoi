@@ -101,7 +101,7 @@ Two paths:
    - Wipe everything under `users/{your_uid}/` (profile, memory, workouts, daily checks, coach history, audit log)
    - Revoke all your sign-in sessions so any other devices can't keep using your account
    - Write a tombstone at `deletedAccounts/{your_uid}` with the deletion timestamp
-   - Remove your sign-in record (your Apple user identifier, and your email and name if you shared them) from Firebase Authentication within 30 days
+   - Delete your sign-in record (your Apple user identifier, and your email and name if you shared them) from Firebase Authentication, and ask Apple to revoke MYO's Sign in with Apple access
    - If you used Train with friends: remove every friend connection (for both people), any open invite, and what your friends could see
 
 2. **Email.** Send a deletion request from the email address associated with your account to support@thecombinationrule.com. We will process it within 30 days.

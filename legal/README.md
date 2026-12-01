@@ -52,9 +52,9 @@ In the **PrivacyInfo.xcprivacy** manifest (already shipped in the iOS app), the 
 | Coach history / memory facts / daily checks | `NSPrivacyCollectedDataTypeOtherUserContent` |
 | Workouts | `NSPrivacyCollectedDataTypeFitness` |
 | Health screen answers, injuries, height and weight, live heart rate, recovery summary | `NSPrivacyCollectedDataTypeHealth` |
-| Pregnancy / postpartum answer in the health screen | `NSPrivacyCollectedDataTypeSensitiveInfo` (not in the manifest yet) |
-| Age, sex or gender, goals, equipment, schedule | `NSPrivacyCollectedDataTypeOtherDataTypes` (not in the manifest yet) |
-| Usage counters | `NSPrivacyCollectedDataTypeProductInteraction` (not in the manifest yet) |
+| Pregnancy / postpartum answer in the health screen | `NSPrivacyCollectedDataTypeSensitiveInfo` |
+| Age, sex or gender, goals, equipment, schedule | `NSPrivacyCollectedDataTypeOtherDataTypes` |
+| Usage counters | `NSPrivacyCollectedDataTypeProductInteraction` |
 
 If you add data collection later, BOTH this policy and the manifest must be updated together.
 

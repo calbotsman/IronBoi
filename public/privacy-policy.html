@@ -196,7 +196,7 @@
       <li>Wipe everything under <code>users/{your_uid}/</code> (profile, memory, workouts, daily checks, coach history, audit log)</li>
       <li>Revoke all your sign-in sessions so any other devices can't keep using your account</li>
       <li>Write a tombstone at <code>deletedAccounts/{your_uid}</code> with the deletion timestamp</li>
-      <li>Remove your sign-in record (your Apple user identifier, and your email and name if you shared them) from Firebase Authentication within 30 days</li>
+      <li>Delete your sign-in record (your Apple user identifier, and your email and name if you shared them) from Firebase Authentication, and ask Apple to revoke MYO's Sign in with Apple access</li>
       <li>If you used Train with friends: remove every friend connection (for both people), any open invite, and what your friends could see</li>
     </ul>
   </li>
