@@ -35,7 +35,7 @@ Everything here matches what the app does in build 74 and what
 **Keywords** (100 max, comma-separated, no spaces after commas):
 `strength,workout,coach,voice,personal trainer,gym,lifting,rep counter,apple watch,heart rate,fitness`
 
-**Support URL:** `https://thecombinationrule.com` (or a support page; must be live)
+**Support URL:** `https://iron-boi.vercel.app/support.html`
 
 **Marketing URL:** optional
 
@@ -106,6 +106,6 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 
 1. ~~Host the privacy policy~~ Done: https://iron-boi.vercel.app/privacy-policy.html (`public/privacy-policy.html`; keep in sync with `legal/`).
 2. **Legal read** of `legal/privacy-policy.md`: it covers health data, AI voice providers and social.
-3. **Screenshots** (iPhone 6.9" + Watch).
+3. **Screenshots**: iPhone 6.9" set from build 75 is in `docs/app-store/screenshots/2026-12-01/` (seven, 1320×2868). Watch screenshots still to take.
 4. **Full device run on build 74** against prod: onboarding → workout → Health saved → live voice.
 5. In App Store Connect, choose build 74 for version 1.0 and submit.
