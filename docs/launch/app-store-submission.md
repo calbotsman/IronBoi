@@ -1,0 +1,111 @@
+# MYO 1.0 — App Store submission kit
+
+Paste-ready text for App Store Connect, plus the answers Apple asks for.
+Everything here matches what the app does in build 74 and what
+`legal/privacy-policy.md` says. If one changes, change the other.
+
+---
+
+## 1. Listing
+
+**Name** (30 max): `MYO`
+
+**Subtitle** (30 max): `Your voice strength coach`
+
+**Category:** Health & Fitness (secondary: Lifestyle)
+
+**Promotional text** (170 max):
+> A coach in your ear. Talk to MYO mid-set: it counts your reps, adjusts the weight, swaps a move, and keeps your music playing.
+
+**Description:**
+> MYO is a strength coach you talk to.
+>
+> Tell it what you've got today: the time, the equipment, the knee that's acting up. It builds the session and coaches you through it out loud, set by set.
+>
+> • Talk mid-set. Count your reps out loud and MYO keeps count. "Going up to 40." "10 each arm." "Swap this." "I'm going for a run instead." It understands and adjusts.
+> • Plays nice with your music. Coach talks over your playlist, or switch to captions and keep the music untouched.
+> • Apple Watch. Start on your phone and MYO opens on your wrist. Live heart rate paces your rest: the coach tells you when you're actually recovered.
+> • Reads your recovery. With your permission, MYO looks at resting heart rate, HRV and sleep in Apple Health (including what Oura, Whoop or Garmin sync there) and offers a lighter day when you need one.
+> • Remembers you. Injuries, preferences, how you like to be talked to. You can see and delete everything it remembers.
+> • Saves to Apple Health. Every finished workout lands in Health.
+> • Strength first, with cardio, mobility and timed holds when you want them.
+>
+> MYO is for adults 18+. It is not medical advice: if something hurts, it will tell you to see a clinician.
+
+**Keywords** (100 max, comma-separated, no spaces after commas):
+`strength,workout,coach,voice,personal trainer,gym,lifting,rep counter,apple watch,heart rate,fitness`
+
+**Support URL:** `https://thecombinationrule.com` (or a support page; must be live)
+
+**Marketing URL:** optional
+
+**Privacy Policy URL:** `https://iron-boi.vercel.app/privacy-policy.html`
+
+**Copyright:** `2026 The Combination Rule LLC`
+
+**Screenshots:** 6.9" iPhone (required): onboarding, coach mid-set with rep count, workout card, captions + sound sheet, recovery offer, history. Plus Apple Watch screenshots (workout page, heart rate page).
+
+---
+
+## 2. App Privacy (the "nutrition label")
+
+Tracking: **No.** MYO does not track users across other companies' apps or websites.
+
+For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking = No, Purpose = App Functionality** (only).
+
+| App Store Connect type | What it is in MYO |
+|---|---|
+| Contact Info → **Name** | From Sign in with Apple, if shared |
+| Contact Info → **Email Address** | From Sign in with Apple (may be a relay address) |
+| Identifiers → **User ID** | Firebase account ID |
+| Health & Fitness → **Health** | Live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
+| Health & Fitness → **Fitness** | Workouts, sets, reps, weights |
+| User Content → **Audio Data** | Live voice streams your mic to OpenAI or Google while a live conversation is open; not stored |
+| User Content → **Other User Content** | Coach conversation, memory facts, daily checks |
+| Usage Data → **Product Interaction** | Daily message/token counters for per-user spend caps |
+
+Not collected: location, contacts, photos, browsing, purchases, financial info, sensitive info beyond the above, diagnostics, advertising data.
+
+Social ("Train with friends") ships switched off. If it's turned on before submission, add: Contact Info → Name (first name shown to friends) is already covered above; nothing else new.
+
+---
+
+## 3. Age rating
+
+Answer the questionnaire honestly. The result will likely be 13+ (AI-generated chat, medical/health information: infrequent/mild). MYO's own policy is **18+**, so pick the **18+** rating rather than the computed lower one, so the store matches the policy (section 8).
+
+- Unrestricted web access: No
+- User-generated content shared with other users: No (social is off; if on, only first name + trained-today + streak)
+- AI chatbot / generated content: Yes
+- Medical or treatment information: Infrequent/Mild (health screen, injury triage that refers to a clinician)
+
+---
+
+## 4. App Review information
+
+**Sign-in:** Sign in with Apple. No demo account needed; reviewers can use their own Apple ID.
+
+**Notes for the reviewer:**
+> MYO is a voice-first strength coach. After Sign in with Apple, a short onboarding (goals, equipment, schedule, a 4-question health screen, age/height/weight) builds a weekly plan.
+>
+> To try the core feature: tap "Start my workout", then talk. Count reps out loud ("one, two, three…") or say things like "going up to 30 pounds", "swap this", or "set done".
+>
+> Permissions are asked only when used: Microphone and Speech Recognition (talking to the coach), Apple Health (optional, off by default: save workouts; read resting heart rate/HRV/sleep for recovery), Notifications (optional training reminders).
+>
+> Live voice streams microphone audio directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open, disclosed in the privacy policy and switchable under You → Your coach.
+>
+> Apple Watch: starting a workout on iPhone opens MYO on a paired Watch for live heart rate.
+>
+> MYO is not a medical device and says so; the health screen refers users to a clinician when needed.
+
+**Contact:** Josh Long, support@thecombinationrule.com
+
+---
+
+## 5. Still to do before pressing Submit
+
+1. ~~Host the privacy policy~~ Done: https://iron-boi.vercel.app/privacy-policy.html (`public/privacy-policy.html`; keep in sync with `legal/`).
+2. **Legal read** of `legal/privacy-policy.md`: it covers health data, AI voice providers and social.
+3. **Screenshots** (iPhone 6.9" + Watch).
+4. **Full device run on build 74** against prod: onboarding → workout → Health saved → live voice.
+5. In App Store Connect, choose build 74 for version 1.0 and submit.
