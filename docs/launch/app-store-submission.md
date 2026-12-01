@@ -1,7 +1,7 @@
 # MYO 1.0 — App Store submission kit
 
 Paste-ready text for App Store Connect, plus the answers Apple asks for.
-Everything here matches what the app does in build 74 and what
+Everything here matches what the app does in build 76 and what
 `legal/privacy-policy.md` says. If one changes, change the other.
 
 ---
@@ -35,7 +35,7 @@ Everything here matches what the app does in build 74 and what
 **Keywords** (100 max, comma-separated, no spaces after commas):
 `strength,workout,coach,voice,personal trainer,gym,lifting,rep counter,apple watch,heart rate,fitness`
 
-**Support URL:** `https://thecombinationrule.com` (or a support page; must be live)
+**Support URL:** `https://iron-boi.vercel.app/support.html`
 
 **Marketing URL:** optional
 
@@ -113,8 +113,10 @@ The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating
 
 ## 5. Still to do before pressing Submit
 
-1. ~~Host the privacy policy~~ Done: https://iron-boi.vercel.app/privacy-policy.html (`public/privacy-policy.html`; keep in sync with `legal/`).
-2. ~~Legal read~~ Done 2026-12-01 (not by a lawyer). Policy, hosted page and sections 2 to 4 here now match the code. Three things in the app itself still need a code change before submitting: a privacy policy link inside the app, a one-time consent screen naming the AI providers before the first coach message, and account deletion that also removes the Firebase sign-in record and revokes the Sign in with Apple token. See the legal-read PR for detail and the list for a lawyer.
+Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in prod; backend deployed; account deletion revokes Apple tokens (build 76).
+
+1. **Sign in with Apple key in Firebase** (prod). Without it the Apple token revoke on account deletion fails (deletion still works). Apple Developer → Keys → + → Sign in with Apple (primary App ID `com.thecombinationrule.ironboi`) → download the .p8. Then Firebase console → ironboi-prod → Authentication → Sign-in method → Apple → OAuth code flow: Team ID, Key ID, paste the .p8.
+2. **Full device run on build 76** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
 3. **Screenshots** (iPhone 6.9" + Watch).
-4. **Full device run on build 74** against prod: onboarding → workout → Health saved → live voice.
-5. In App Store Connect, choose build 74 for version 1.0 and submit.
+4. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
+5. In App Store Connect, choose build 76 for version 1.0 and submit.

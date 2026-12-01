@@ -384,6 +384,18 @@ final class AppModel: NSObject, ObservableObject {
         isOnboardingBusy = true
         defer { isOnboardingBusy = false }
 
+        // Apple accounts: revoke the Apple tokens first (guideline 5.1.1(v)).
+        // Backing out of Apple's sheet cancels the deletion; any other
+        // failure is logged and deletion still goes ahead.
+        switch await AppleTokenRevoker().revokeIfApple(Auth.auth().currentUser) {
+        case .cancelled:
+            return
+        case .failed(let reason):
+            print("[deleteAccount] Apple token revoke failed: \(reason)")
+        case .notApple, .revoked:
+            break
+        }
+
         do {
             let callable = callableFunctions.httpsCallable("deleteAccount")
             _ = try await callable.call([:] as [String: Any])

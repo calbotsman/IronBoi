@@ -718,7 +718,7 @@ struct PreferencesView: View {
                 Task { await appModel.deleteAccount() }
             }
         } message: {
-            Text("Last chance. Tapping \"Delete forever\" signs you out and wipes everything within the next few minutes.")
+            Text("Last chance. If you signed in with Apple, Apple asks you to confirm once more. Then MYO signs you out and wipes everything within the next few minutes.")
         }
     }
 

@@ -121,6 +121,7 @@
 		D3854D70B9EB19EBEC73B394 /* AfterWorkoutCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28819CABD07D045A8D3B68B8 /* AfterWorkoutCards.swift */; };
 		D6444B3E1D84C06921141B78 /* GoogleService-Info-Staging.plist in Resources */ = {isa = PBXBuildFile; fileRef = 213F5D2E3D2DAFFAC3C5EABE /* GoogleService-Info-Staging.plist */; };
 		D6E220C671AAFCB8B5F3D232 /* WatchWorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEA46FC99CC577A73006B0CD /* WatchWorkoutManager.swift */; };
+		D8B4A6AE6B5CEE29DEFF388C /* AppleTokenRevoker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 866D68F5318A64E2DD9F3942 /* AppleTokenRevoker.swift */; };
 		DDE287948E75C936D7F8D05A /* PlanReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74D3CCED1D05759C87442F7 /* PlanReviewCard.swift */; };
 		DF3A35F877F98A2367A11514 /* LiveVoiceSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA4F643A3C849FDDFB1FB8E /* LiveVoiceSession.swift */; };
 		E12D9219931FCC256A09C96E /* LiveVoicePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91B17D034C332354469AA016 /* LiveVoicePolicy.swift */; };
@@ -247,6 +248,7 @@
 		7F8422FF7929970FA81E0EEF /* MYOWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MYOWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7F85ADB4B6951E8042F8DE17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8251B627C5781604E47176FE /* CoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachView.swift; sourceTree = "<group>"; };
+		866D68F5318A64E2DD9F3942 /* AppleTokenRevoker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleTokenRevoker.swift; sourceTree = "<group>"; };
 		8932D2CF267BB36314E83C02 /* IronBoi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IronBoi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E0A6C0ED67D717816D1C4B0 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		8E6486137A4FFFD180E600A3 /* TypeBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeBar.swift; sourceTree = "<group>"; };
@@ -410,6 +412,7 @@
 			children = (
 				14B3B81CDDD9AE1C5E2F916F /* AnalyzerRecognition.swift */,
 				F763B4CD6329C59A7EB310E4 /* AppCheckProviderFactory.swift */,
+				866D68F5318A64E2DD9F3942 /* AppleTokenRevoker.swift */,
 				CAE8CC59433E740F466264C6 /* AppModel.swift */,
 				A8EF0ECFB7A3D918CAA7E92E /* AppModel+Recovery.swift */,
 				2C07DF5449417A159375AD4C /* AppModel+Watch.swift */,
@@ -774,6 +777,7 @@
 				0649233C75E1DBC6749C2FA6 /* AppModel+Watch.swift in Sources */,
 				C7C1099680A62E0502B3B230 /* AppModel+WorkoutWeight.swift in Sources */,
 				8D108E6F57C78A470F86E22F /* AppModel.swift in Sources */,
+				D8B4A6AE6B5CEE29DEFF388C /* AppleTokenRevoker.swift in Sources */,
 				4E928C3BF29B14439260571F /* Atmosphere.metal in Sources */,
 				8C5D909199B021D18EB0BF09 /* AudioHub.swift in Sources */,
 				FC6AA95160F04C8775DA9076 /* BackupVoicePolicy.swift in Sources */,
@@ -956,7 +960,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 75;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1059,7 +1063,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 75;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
