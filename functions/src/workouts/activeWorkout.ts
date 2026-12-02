@@ -28,7 +28,7 @@ import {
 } from "../journey/recap.js";
 import { writeGeneralCoachMessage } from "../journey/messages.js";
 import { safeLogger } from "../logging/safeLogger.js";
-import { isTimedExercise, normalizeExerciseKey } from "./exerciseCatalog.js";
+import { intervalFor, isTimedExercise, normalizeExerciseKey } from "./exerciseCatalog.js";
 import {
   baselineDocFor,
   baselineRefFor,
@@ -129,16 +129,20 @@ export async function startWorkoutSession(
     updatedAt: now,
     exercises: dayPlan.exercises.map((exercise, exerciseIndex) => {
       const targetWeight = resolvePrescribedWeight(exercise, baselines, sessionDate);
+      // "20s on/10s off": a round is its 20 seconds, whatever the plan's
+      // reps say (older plans store these as sets of 1), so a round tapped
+      // done is logged as 20 s, not 1.
+      const targetReps = intervalFor(exercise.name)?.workSec ?? exercise.reps;
       return {
         exerciseIndex,
         name: exercise.name,
         targetSets: exercise.sets,
-        targetReps: exercise.reps,
+        targetReps,
         targetWeight,
         completedSets: Array.from({ length: exercise.sets }, (_, setIndex) => ({
           setIndex,
           completed: false,
-          reps: exercise.reps,
+          reps: targetReps,
           weight: targetWeight,
         })),
         exerciseDone: false,
