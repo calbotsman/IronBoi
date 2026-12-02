@@ -55,6 +55,7 @@ In the **PrivacyInfo.xcprivacy** manifest (already shipped in the iOS app), the 
 | Pregnancy / postpartum answer in the health screen | `NSPrivacyCollectedDataTypeSensitiveInfo` |
 | Age, sex or gender, goals, equipment, schedule | `NSPrivacyCollectedDataTypeOtherDataTypes` |
 | Usage counters | `NSPrivacyCollectedDataTypeProductInteraction` |
+| Subscription status (product, expiry, Apple transaction id) | `NSPrivacyCollectedDataTypePurchaseHistory` |
 
 If you add data collection later, BOTH this policy and the manifest must be updated together.
 

@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// The "You" tab — the training Dossier. Cream paper, typewriter labels,
@@ -14,6 +15,20 @@ struct PreferencesView: View {
     /// Training-day nudges — on the phone, not part of the saved profile.
     @ObservedObject private var reminders = TrainingReminders.shared
     @State private var reminderNote: String?
+    @State private var showManageSubscription = false
+    @State private var showPlans = false
+
+    /// "Free week: 5 days left" / "Subscribed · renews or ends Jan 2".
+    static func subscriptionLine(_ entitlement: EntitlementModel) -> String {
+        if entitlement.isSubscribed {
+            guard let iso = entitlement.expiresAt, let date = AppModel.parseISO(iso) else { return "Subscribed" }
+            return "Subscribed · renews or ends \(date.formatted(date: .abbreviated, time: .omitted))"
+        }
+        if entitlement.isTrial {
+            return entitlement.trialDaysLeft == 1 ? "Free week: 1 day left" : "Free week: \(entitlement.trialDaysLeft) days left"
+        }
+        return "Free week over"
+    }
     /// Saving finished workouts to Apple Health — also phone-only.
     @ObservedObject private var health = HealthSync.shared
     @ObservedObject private var strap = HeartStrapConnector.shared
@@ -664,6 +679,32 @@ struct PreferencesView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+            }
+
+            if let entitlement = appModel.entitlement, entitlement.enforced || entitlement.isSubscribed {
+                MyoHairline()
+                Button {
+                    if entitlement.isSubscribed { showManageSubscription = true } else { showPlans = true }
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entitlement.isSubscribed ? "Manage subscription" : "See plans")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(MyoTheme.Colors.ink)
+                            Text(Self.subscriptionLine(entitlement))
+                                .font(.footnote)
+                                .foregroundStyle(MyoColor.Text.secondary.color)
+                        }
+                        Spacer()
+                        Image(systemName: "creditcard")
+                            .foregroundStyle(MyoTheme.Colors.ink.opacity(0.5))
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .manageSubscriptionsSheet(isPresented: $showManageSubscription)
+                .sheet(isPresented: $showPlans) { PaywallView(dismissible: true) }
             }
 
             MyoHairline()

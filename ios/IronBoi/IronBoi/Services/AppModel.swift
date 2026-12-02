@@ -183,6 +183,9 @@ final class AppModel: NSObject, ObservableObject {
     // completed sets at those weights. Cleared when the card is dismissed.
     @Published var pendingBaselineSuggestions: [BaselineSuggestion] = []
     @Published private(set) var baselineSuggestionSessionId: String?
+    /// The free week or the subscription, as the backend sees it. Nil until
+    /// first read (and when it can't be read): nothing is blocked on nil.
+    @Published private(set) var entitlement: EntitlementModel?
     @Published private(set) var isSwapBusy = false
     @Published var selectedTab: AppTab = .coach
     /// The You screen, opened from the profile icon in each tab's corner.
@@ -253,6 +256,7 @@ final class AppModel: NSObject, ObservableObject {
                 // listeners don't clear the seeded data back to empty.
                 if self.isPreviewSession { return }
                 #endif
+                if self.user?.uid != user?.uid { self.entitlement = nil }
                 self.user = user
                 self.listenForCoachMessages(userId: user?.uid)
                 self.listenForOnboardingState(userId: user?.uid)
@@ -1968,6 +1972,22 @@ final class AppModel: NSObject, ObservableObject {
         let _: EmptyFunctionResponse = try await callCallable(name, data: data)
     }
 
+    /// Reads what this account may use, handing the backend the phone's
+    /// App Store entitlements when it has any (BillingStore gathers them).
+    func refreshEntitlement(signedTransactions: [String]) async {
+        guard let uid = user?.uid else { return }
+        do {
+            let response: EntitlementResponse = signedTransactions.isEmpty
+                ? try await callCallable("getEntitlementCallable", data: [:], timeout: 20)
+                : try await callCallable("syncAppStoreTransactionsCallable",
+                                         data: ["signedTransactions": signedTransactions], timeout: 30)
+            guard user?.uid == uid else { return }
+            entitlement = response.entitlement
+        } catch {
+            // Offline, or a backend without billing yet: leave things as they are.
+        }
+    }
+
     private func callCallable<T: Decodable>(_ name: String, data: [String: Any], timeout: TimeInterval? = nil) async throws -> T {
         // Fail fast with a friendly message instead of an opaque
         // UNAUTHENTICATED from the backend. Also keeps `user` fresh.
@@ -1980,7 +2000,17 @@ final class AppModel: NSObject, ObservableObject {
         // this is the exact pattern deleteAccount has always used.
         let callable = callableFunctions.httpsCallable(name)
         if let timeout { callable.timeoutInterval = timeout }
-        let result = try await callable.call(data)
+        let result: HTTPSCallableResult
+        do {
+            result = try await callable.call(data)
+        } catch {
+            // The free week ran out while the app was open: re-read the
+            // entitlement so the paywall shows instead of a bare error.
+            if error.localizedDescription.contains("subscription_required") {
+                Task { await BillingStore.shared.refresh() }
+            }
+            throw error
+        }
 
         // Callables surface the function's return value as
         // `HTTPSCallableResult.data` (an `Any` of JSON-compatible values).

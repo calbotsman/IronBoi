@@ -1,0 +1,59 @@
+{
+  "identifier" : "6E1B7C52",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21000001",
+      "localizations" : [],
+      "name" : "MYO",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6700000001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "The full MYO coach, billed yearly", "displayName" : "MYO Yearly", "locale" : "en_US" }
+          ],
+          "productID" : "com.thecombinationrule.ironboi.sub.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "MYO Yearly",
+          "subscriptionGroupID" : "21000001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6700000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "The full MYO coach, billed monthly", "displayName" : "MYO Monthly", "locale" : "en_US" }
+          ],
+          "productID" : "com.thecombinationrule.ironboi.sub.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "MYO Monthly",
+          "subscriptionGroupID" : "21000001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}
