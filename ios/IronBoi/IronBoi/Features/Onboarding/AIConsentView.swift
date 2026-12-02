@@ -75,6 +75,8 @@ struct AIConsentView: View {
                     .padding(.top, MyoTheme.Spacing.xl)
                     .padding(.bottom, MyoTheme.Spacing.lg)
                 }
+                // Keeps scrolled text from sliding up under the clock.
+                .padding(.top, 1)
 
                 // Pinned under the scrolling text, so the policy link and both
                 // answers are always on screen at any phone or text size.
