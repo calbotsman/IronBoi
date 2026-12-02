@@ -17,6 +17,9 @@ enum WorkoutVoice {
     static let soundAlikes: [String: Int] = [
         "won": 1, "wan": 1, "to": 2, "too": 2, "tu": 2, "tree": 3, "free": 3, "for": 4, "fore": 4,
         "fife": 5, "sex": 6, "sick": 6, "ate": 8, "nein": 9, "tin": 10, "tan": 10,
+        // "Six." "Hey." "10." — every bare "Hey" in the 2026-12-02 log sat
+        // where the eight belonged.
+        "hey": 8,
     ]
 
     /// How far you've counted: the longest run 1, 2, 3… in what you said,
@@ -73,6 +76,18 @@ enum WorkoutVoice {
         let filler: Set<String> = ["and", "uh", "um", "okay", "ok", "come", "on", "more", "rep", "reps"]
         return words.allSatisfy { Int($0) != nil || numberWords[$0] != nil || soundAlikes[$0] != nil || filler.contains($0) }
             && words.contains { Int($0) != nil || numberWords[$0] != nil }
+    }
+
+    /// The number a transcript of nothing but numbers ends on ("Four." → 4,
+    /// "Hey. four." → 4, "Six. Seven" → 7), for picking up a count whose
+    /// start was missed (SetCount.swift, CountPickup). Nil for anything with
+    /// other words in it, and for numbers past 30: nobody counts reps there,
+    /// and "45" is a weight.
+    static func bareNumber(_ transcript: String) -> Int? {
+        guard isOnlyNumbers(transcript) else { return nil }
+        let last = tokens(transcript).last { Int($0) != nil || numberWords[$0] != nil }
+        guard let value = last.flatMap({ Int($0) ?? numberWords[$0] }), (1...30).contains(value) else { return nil }
+        return value
     }
 
     /// "Can I do these seated?", "let me do it kneeling", "switch to
@@ -136,6 +151,35 @@ enum WorkoutVoice {
         guard meaningful.count >= 2 else { return false }
         if justAsked || aboutWorkout { return true }
         return meaningful.count >= 3 && (isQuestionOrRequest(transcript) || words.count >= 6)
+    }
+
+    /// "Never mind", "forget it", "scratch that": taking back what was just
+    /// said. Only worth hearing while Coach is still working on that.
+    static func takesBack(_ transcript: String) -> Bool {
+        let words = tokens(transcript)
+        guard (1...5).contains(words.count) else { return false }
+        return normalized(transcript).range(
+            of: #"^\W*((oh|ah|actually|no|sorry|okay|ok)\W+)*(never ?mind|forget (it|that|about it|about that)|scratch that|cancel that|ignore that|disregard that)\b"#,
+            options: .regularExpression) != nil
+    }
+
+    /// "What?", "Sorry, what the fuck?", "huh?", "say again": Coach said
+    /// something and it wasn't caught. Only means that right after Coach
+    /// has spoken; the caller checks.
+    static func asksWhat(_ transcript: String) -> Bool {
+        let words = tokens(transcript)
+        guard (1...5).contains(words.count) else { return false }
+        return normalized(transcript).range(
+            of: #"^\W*((sorry|wait|hold on|huh|um|uh)\W+)*(what( the \w+| was that| did you say| now)?|huh|pardon|come again|say (that |it )?again|excuse me)\W*$"#,
+            options: .regularExpression) != nil
+    }
+
+    /// Dropped mid-workout, but it sounded like it was said to the coach: a
+    /// short question or request. Worth a caption saying it wasn't taken.
+    static func soundsMeantForCoach(_ transcript: String) -> Bool {
+        let words = tokens(transcript)
+        guard (1...8).contains(words.count), !isOnlyNumbers(transcript) else { return false }
+        return transcript.contains("?") || isQuestionOrRequest(transcript)
     }
 
     /// Mid-count, something that isn't a number and isn't "done": a question
@@ -364,7 +408,10 @@ enum WorkoutVoice {
             // The recogniser glues a fast count into one number: "12456" for
             // 1, 2, [3 lost], 4, 5, 6, or "8910" for 8, 9, 10. Split it back
             // into rising reps, allowing one missed number between them.
-            if token.count > 1, token.allSatisfy(\.isNumber), let run = splitCount(token, expected: expected) {
+            // Not when the number as said is the next rep or just past it:
+            // "13" after ten is thirteen, not "1, 3".
+            let literal = Int(token).map { $0 >= expected && $0 <= expected + 2 } ?? false
+            if !literal, token.count > 1, token.allSatisfy(\.isNumber), let run = splitCount(token, expected: expected) {
                 out.append(contentsOf: run.map(String.init))
                 expected = (run.last ?? 0) + 1
                 continue
@@ -394,6 +441,10 @@ enum WorkoutVoice {
             let width = String(start).count
             guard chars.count > width, String(chars.prefix(width)) == String(start),
                   let run = walk(width, start, [start]), run.count >= 2 else { continue }
+            // Two numbers with one missing between them is a guess too far:
+            // "13" is thirteen, not "1, [2 lost], 3". (A set of 13 was
+            // logged as 3 reps on 2026-12-02.)
+            if run.count == 2, run[1] != run[0] + 1 { continue }
             return run
         }
         return nil
