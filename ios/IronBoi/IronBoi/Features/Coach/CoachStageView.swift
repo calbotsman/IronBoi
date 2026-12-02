@@ -2113,7 +2113,23 @@ struct CoachStageView: View {
                     finishCount()
                     return
                 }
-                if !WorkoutVoice.isQuestionOrRequest(text) {
+                // "Going up to 50", "I have a 25 on each side" right after
+                // the last rep: a weight call-out, not a breath. (Not when
+                // the words are still mostly the count itself.)
+                // Only a stated weight ("to 50", "25s a side", "40 pounds"): a
+                // bare "lower" or "up" beside a rep number is cueing, and
+                // must not move the weight by the count ("6 7 8 lower slowly").
+                let callsWeight: Bool = {
+                    guard short, !WorkoutVoice.looksLikeCounting(text), let request = weightRequest(in: text) else { return false }
+                    let lower = text.lowercased()
+                    let unit = lower.range(of: #"\b(pounds?|lbs?|kilos?|kg|plates?)\b"#, options: .regularExpression) != nil
+                    if case .to = request.change {
+                        return unit || request.perSide || request.stated != nil
+                            || lower.range(of: #"\b(to|at)\s+\d"#, options: .regularExpression) != nil
+                    }
+                    return unit
+                }()
+                if !WorkoutVoice.isQuestionOrRequest(text), !callsWeight {
                     markRestartHandled()
                     resumeListening()
                     return
