@@ -51,6 +51,9 @@ final class WorkoutVitals: ObservableObject {
     private var zoneSince: (zone: Int, at: Date)?
     private var restStartedAt: Date?
     private var restStartBpm: Int?
+    /// Highest reading this rest: the heart often keeps climbing for a few
+    /// seconds after the set, so the drop is counted from the top.
+    private var restPeakBpm: Int?
     private var recoveredReadings = 0
     private var recoveredThisRest = false
     private var lastReadingAt: Date?
@@ -92,14 +95,17 @@ final class WorkoutVitals: ObservableObject {
         if resting, restStartedAt == nil {
             restStartedAt = now
             restStartBpm = sample?.bpm
+            restPeakBpm = nil
             recoveredReadings = 0
             recoveredThisRest = false
         } else if !resting, restStartedAt != nil {
             restStartedAt = nil
             restStartBpm = nil
+            restPeakBpm = nil
         }
         // The rest began before a reading came in: the first one counts as its start.
         if resting, restStartBpm == nil { restStartBpm = sample?.bpm }
+        if resting, let bpm = sample?.bpm { restPeakBpm = max(restPeakBpm ?? bpm, bpm) }
 
         if let zone, !resting {
             if zoneSince?.zone != zone { zoneSince = (zone, now) }
@@ -123,10 +129,14 @@ final class WorkoutVitals: ObservableObject {
                 }
                 if recoveredThisRest {
                     shownContext = .recovered
-                } else {
-                    // The wearable's own one-minute recovery when it sends one; else ours.
-                    let drop = sample.recoveryDrop60 ?? restStartBpm.map { $0 - sample.bpm } ?? 0
-                    shownContext = .recovering(drop: max(0, drop), seconds: Int(restElapsed))
+                } else if let peak = restPeakBpm, peak - sample.bpm >= 1 {
+                    // Live, from this rest's highest reading. (The one-minute
+                    // figure on the sample is fixed once set, so the pill
+                    // sat on it, often at 0, for the rest of the rest.)
+                    shownContext = .recovering(drop: peak - sample.bpm, seconds: Int(restElapsed))
+                } else if let ends = app.restEndsAt {
+                    // Nothing dropped yet: the time left says more than "0".
+                    shownContext = .restLeft(seconds: max(0, Int(ends.timeIntervalSince(now).rounded(.up))))
                 }
             } else if let ends = app.restEndsAt {
                 shownContext = .restLeft(seconds: max(0, Int(ends.timeIntervalSince(now).rounded(.up))))
@@ -160,6 +170,7 @@ final class WorkoutVitals: ObservableObject {
         zoneSince = nil
         restStartedAt = nil
         restStartBpm = nil
+        restPeakBpm = nil
         recoveredReadings = 0
         recoveredThisRest = false
         EffortSignal.shared.reset(to: 0)
