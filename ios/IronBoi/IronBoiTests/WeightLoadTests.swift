@@ -251,6 +251,33 @@ final class WeightPhrasingTests: XCTestCase {
         XCTAssertEqual(WeightLoad.confirmation(WeightResolution(pounds: 95, platesPerSide: 25), exercise: "Deadlift", short: "Deadlift"),
                        "Deadlift: 25 a side on a 45 bar, 95 pounds total.")
     }
+
+    /// 2026-12-02 workout, from the phone's own log: plates called out in
+    /// passing on a barbell squat changed nothing.
+    func testPlatesSaidInPassing() {
+        // What the recognizer wrote, word for word (its last pass turned
+        // "each side" into "your side").
+        for heard in ["I have uh 225s of a 25 on each side.", "I have, uh, 225s of a 25 on your side."] {
+            let request = WeightLoad.request(in: heard)
+            XCTAssertEqual(request?.change, .to(25), heard)
+            XCTAssertEqual(request?.perSide, true, heard)
+            XCTAssertEqual(request.map { WeightLoad.resolve($0, current: 135, basis: WeightLoad.plateBasis(for: "Barbell Back Squat")) },
+                           WeightResolution(pounds: 95, platesPerSide: 25), heard)
+        }
+        XCTAssertEqual(resolve("I have a 25 on each side", current: 135, .bar), WeightResolution(pounds: 95, platesPerSide: 25))
+        XCTAssertEqual(resolve("I've got 45s on both sides", current: 95, .bar), WeightResolution(pounds: 135, platesPerSide: 45))
+        // Plates on one side add up.
+        XCTAssertEqual(resolve("got a 45 and a 10 on each side", current: 95, .bar), WeightResolution(pounds: 155, platesPerSide: 55))
+        XCTAssertEqual(resolve("I put two 25s on each side", current: 95, .bar), WeightResolution(pounds: 145, platesPerSide: 50))
+        XCTAssertEqual(resolve("loaded 35s per side", current: 95, .bar), WeightResolution(pounds: 115, platesPerSide: 35))
+        // Reps on a one-sided lift are still reps.
+        XCTAssertNil(WeightLoad.request(in: "10 each side"))
+        XCTAssertNil(WeightLoad.request(in: "I did 10 on each side"))
+        XCTAssertNil(WeightLoad.request(in: "12 reps each side"))
+        // Said after the fact.
+        XCTAssertEqual(WeightLoad.request(in: "I used 50")?.change, .to(50))
+        XCTAssertEqual(WeightLoad.request(in: "I lifted a 40")?.change, .to(40))
+    }
 }
 
 final class SideLoggingTests: XCTestCase {

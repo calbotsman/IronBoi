@@ -2113,7 +2113,11 @@ struct CoachStageView: View {
                     finishCount()
                     return
                 }
-                if !WorkoutVoice.isQuestionOrRequest(text) {
+                // "Going up to 50", "I have a 25 on each side" right after
+                // the last rep: a weight call-out, not a breath. (Not when
+                // the words are still mostly the count itself.)
+                let callsWeight = short && weightRequest(in: text) != nil && !WorkoutVoice.looksLikeCounting(text)
+                if !WorkoutVoice.isQuestionOrRequest(text), !callsWeight {
                     markRestartHandled()
                     resumeListening()
                     return
