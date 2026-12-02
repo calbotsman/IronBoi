@@ -186,6 +186,9 @@ final class AppModel: NSObject, ObservableObject {
     /// The free week or the subscription, as the backend sees it. Nil until
     /// first read (and when it can't be read): nothing is blocked on nil.
     @Published private(set) var entitlement: EntitlementModel?
+    /// Rep counts you settled on that weren't the plan's, to ask about after the workout.
+    @Published var pendingRepSuggestions: [RepSuggestion] = []
+    private var repSuggestionSessionId: String?
     @Published private(set) var isSwapBusy = false
     @Published var selectedTab: AppTab = .coach
     /// The You screen, opened from the profile icon in each tab's corner.
@@ -1772,6 +1775,9 @@ final class AppModel: NSObject, ObservableObject {
             let suggestions = response.baselineSuggestions ?? []
             pendingBaselineSuggestions = suggestions
             baselineSuggestionSessionId = suggestions.isEmpty ? nil : activeWorkout.sessionId
+            let repSuggestions = response.repSuggestions ?? []
+            pendingRepSuggestions = repSuggestions
+            repSuggestionSessionId = repSuggestions.isEmpty ? nil : activeWorkout.sessionId
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -1950,6 +1956,33 @@ final class AppModel: NSObject, ObservableObject {
     func dismissBaselineSuggestions() {
         pendingBaselineSuggestions = []
         baselineSuggestionSessionId = nil
+    }
+
+    /// Makes the rep counts the user kept on the finish card the plan's.
+    func applyRepSuggestions(_ suggestions: [RepSuggestion]) async {
+        guard !suggestions.isEmpty, let sessionId = repSuggestionSessionId else { return }
+        guard !isWorkoutBusy else { return }
+        isWorkoutBusy = true
+        defer { isWorkoutBusy = false }
+
+        do {
+            try await callCallable("applyRepTargetsCallable", data: [
+                    "sessionId": sessionId,
+                    "reps": suggestions.map { suggestion in
+                        ["exerciseName": suggestion.exerciseName, "reps": suggestion.toReps]
+                    },
+                ]
+            )
+            try await refreshCurrentWorkoutPlan()
+            dismissRepSuggestions()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func dismissRepSuggestions() {
+        pendingRepSuggestions = []
+        repSuggestionSessionId = nil
     }
 
     /// The server's swap rejections are contract violations, not user errors —
