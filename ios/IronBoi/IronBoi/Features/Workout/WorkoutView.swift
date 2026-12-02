@@ -1809,6 +1809,9 @@ struct WorkoutWeightStepper: View {
                 } label: {
                     Text(WeightLoad.label(weight, basis: basis))
                         .font(.subheadline.monospacedDigit().weight(.bold))
+                        // Never cut short: "45 lb total" was showing as "45 lb to…".
+                        .lineLimit(1)
+                        .fixedSize()
                         .frame(minWidth: 68, minHeight: 40)
                 }
                 .buttonStyle(.plain)
