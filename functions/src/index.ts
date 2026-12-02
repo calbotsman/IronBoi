@@ -381,8 +381,16 @@ export const deleteAccount = onCall(
     await deleteDocumentTree(db.doc(userRoot(userId)));
 
     // Finally, revoke refresh tokens so any active client sessions
-    // can't continue making authenticated calls.
+    // can't continue making authenticated calls, then remove the sign-in
+    // record itself (Apple user identifier, email, name). Apple guideline
+    // 5.1.1(v) wants the whole account gone, not just its data.
     await getAuth().revokeRefreshTokens(userId);
+    try {
+      await getAuth().deleteUser(userId);
+    } catch (error) {
+      // Already gone (a retried delete) is success.
+      if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+    }
 
     return { ok: true, userId, deletedAt: now };
   },

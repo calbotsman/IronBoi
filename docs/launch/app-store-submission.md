@@ -58,13 +58,17 @@ For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking 
 | Contact Info → **Name** | From Sign in with Apple, if shared |
 | Contact Info → **Email Address** | From Sign in with Apple (may be a relay address) |
 | Identifiers → **User ID** | Firebase account ID |
-| Health & Fitness → **Health** | Live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
+| Health & Fitness → **Health** | Health-screen answers from setup (conditions such as heart, blood pressure, diabetes, pregnancy; symptoms; doctor's clearance), injuries or limitations, height and weight; live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
 | Health & Fitness → **Fitness** | Workouts, sets, reps, weights |
 | User Content → **Audio Data** | Live voice streams your mic to OpenAI or Google while a live conversation is open; not stored |
 | User Content → **Other User Content** | Coach conversation, memory facts, daily checks |
+| **Sensitive Info** | The health screen asks about pregnancy and a baby in the last year; Apple lists pregnancy and childbirth information under Sensitive Info |
+| **Other Data** | Age, sex or gender, goals, equipment, schedule (profile) |
 | Usage Data → **Product Interaction** | Daily message/token counters for per-user spend caps |
 
-Not collected: location, contacts, photos, browsing, purchases, financial info, sensitive info beyond the above, diagnostics, advertising data.
+Not collected: location, contacts, photos, browsing, purchases, financial info, diagnostics, advertising data.
+
+The app's `PrivacyInfo.xcprivacy` lists the same types (Sensitive Info, Other Data and Product Interaction were added after build 76).
 
 Social ("Train with friends") ships switched off. If it's turned on before submission, add: Contact Info → Name (first name shown to friends) is already covered above; nothing else new.
 
@@ -78,6 +82,9 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 - User-generated content shared with other users: No (social is off; if on, only first name + trained-today + streak)
 - AI chatbot / generated content: Yes
 - Medical or treatment information: Infrequent/Mild (health screen, injury triage that refers to a clinician)
+- Health or wellness topics: Yes
+
+The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating.
 
 ---
 
@@ -92,7 +99,9 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 >
 > Permissions are asked only when used: Microphone and Speech Recognition (talking to the coach), Apple Health (optional, off by default: save workouts; read resting heart rate/HRV/sleep for recovery), Notifications (optional training reminders).
 >
-> Live voice streams microphone audio directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open, disclosed in the privacy policy and switchable under You → Your coach.
+> The coach is AI. Typed and dictated messages, with the user's profile and training history, go to Google's Gemini model through OpenRouter. Live voice streams microphone audio and the same coaching context directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open. Right after sign-in, before anything is sent, a consent screen names these providers and what they receive; declining signs the user out. Both are also named in the privacy policy (sections 2, 3 and 11), which is linked from the sign-in screen and from Account; live voice is switchable under You → Your coach.
+>
+> Account deletion: profile icon on the coach screen → Account → Delete account…. It deletes the data and the sign-in record, and revokes the Sign in with Apple token.
 >
 > Apple Watch: starting a workout on iPhone opens MYO on a paired Watch for live heart rate.
 >
@@ -107,7 +116,8 @@ Answer the questionnaire honestly. The result will likely be 13+ (AI-generated c
 Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in prod; backend deployed; account deletion revokes Apple tokens (build 76).
 
 1. **Sign in with Apple key in Firebase** (prod). Without it the Apple token revoke on account deletion fails (deletion still works). Apple Developer → Keys → + → Sign in with Apple (primary App ID `com.thecombinationrule.ironboi`) → download the .p8. Then Firebase console → ironboi-prod → Authentication → Sign-in method → Apple → OAuth code flow: Team ID, Key ID, paste the .p8.
-2. **Full device run on build 76** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
-3. **Screenshots** (iPhone 6.9" + Watch).
-4. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
-5. In App Store Connect, choose build 76 for version 1.0 and submit.
+2. **New build and backend deploy.** After build 76 the app gained the AI consent screen, privacy policy and support links, and the fuller privacy manifest; the `deleteAccount` function now also deletes the sign-in record. Cut a new build, deploy functions to prod, and use that build below.
+3. **Full device run on build 76** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
+4. **Screenshots** (iPhone 6.9" + Watch).
+5. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
+6. In App Store Connect, choose build 76 for version 1.0 and submit.
