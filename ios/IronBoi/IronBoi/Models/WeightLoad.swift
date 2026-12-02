@@ -208,30 +208,41 @@ enum WeightLoad {
         // heard: "I have, uh, 225s of a 25 on your side" is 25 a side.
         // Plates add up: "a 45 and a 10 on each side" is 55 a side, "two 25s
         // a side" is 50.
+        // Only what is joined on with "and"/"plus" counts as another plate; a
+        // number across a comma or a full stop is something else ("I'm at
+        // 95, 25 on each side").
+        var sideIsPlural = false
+        var sideHasArticle = false
         let sideNumber: Double? = {
             guard perSide,
-                  let regex = try? NSRegularExpression(pattern: #"(\d+(?:\.\d+)?)s?\s+(?:(?:pounds?|lbs?|kilos?|kg|plates?|pound plates?|lb plates?)\s+)?"# + sidePhrase),
+                  let regex = try? NSRegularExpression(pattern: #"(\d+(?:\.\d+)?)(s?)\s+(?:(?:pounds?|lbs?|kilos?|kg|plates?|pound plates?|lb plates?)\s+)?"# + sidePhrase),
                   let match = regex.matches(in: t, range: NSRange(t.startIndex..., in: t)).last,
                   let range = Range(match.range(at: 1), in: t), let last = Double(t[range]) else { return nil }
+            sideIsPlural = match.range(at: 2).length > 0
+            var prefix = String(t[..<range.lowerBound])
+            func take(_ pattern: String) -> [String]? {
+                guard let found = try? NSRegularExpression(pattern: pattern),
+                      let m = found.firstMatch(in: prefix, range: NSRange(prefix.startIndex..., in: prefix)),
+                      let whole = Range(m.range, in: prefix) else { return nil }
+                let groups = (1..<m.numberOfRanges).map { i in Range(m.range(at: i), in: prefix).map { String(prefix[$0]) } ?? "" }
+                prefix = String(prefix[..<whole.lowerBound])
+                return groups
+            }
+            // "two 25s": a pair of the same plate.
             var total = last
-            // Walk back over "a 45 and", "two", "plus the 10": other plates on the same side.
-            let before = t[..<range.lowerBound]
-                .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".")).inverted)
-                .filter { !$0.isEmpty }
-            var pending: Double? = last
-            for word in before.reversed() {
-                if ["a", "an", "the", "and", "plus", "pound", "pounds", "lb", "lbs", "plate", "plates"].contains(word) { continue }
-                if word == "two" || word == "2", let plate = pending { total += plate; pending = nil; continue }
-                let digits = word.hasSuffix("s") ? String(word.dropLast()) : word
-                guard let plate = Double(digits), plate >= 2.5, plate <= 100 else { break }
-                total += plate
-                pending = plate
+            if sideIsPlural, take(#"\b(?:two|2)\s+$"#) != nil { total += last }
+            if take(#"\b(?:a|an|the)\s+$"#) != nil { sideHasArticle = true }
+            // Earlier plates: "a 45 and", "two 10s plus".
+            while let groups = take(#"(?:\b(two|2)\s+)?(\d+(?:\.\d+)?)(s?)\s*(?:pounds?|lbs?|plates?)?\s*(?:and|plus)\s+$"#) {
+                guard let plate = Double(groups[1]), plate >= 2.5, plate <= 100 else { break }
+                total += plate * (!groups[0].isEmpty && !groups[2].isEmpty ? 2 : 1)
+                _ = take(#"\b(?:a|an|the)\s+$"#)
             }
             return total
         }()
         guard let number = sideNumber ?? firstNumber(in: t), number >= 2.5, number <= 1000 else { return nil }
         // "Go to 12 reps", "it's 5 sets" — that number is reps or sets.
-        if has(#"\b\d+\s*(reps?|sets?|times|rounds?|minutes?|mins?|seconds?)\b"#) { return nil }
+        if has(#"\b\d+\s*(reps?|sets?|times|rounds?|minutes?|mins?|seconds?|days?|weeks?|hours?)\b"#) { return nil }
         let isKilos = has(#"\b(kg|kgs|kilo|kilos|kilograms?)\b"#)
         let pounds = isKilos ? (number * 2.20462 / 2.5).rounded() * 2.5 : number
         let stated: WeightRequest.Stated? =
@@ -244,15 +255,19 @@ enum WeightLoad {
         let saysDown = has(#"\b(down|decrease|decreasing|decreased|drop|dropping|dropped|lower|lowering|lowered|reduce|reducing|reduced|lighter|take off|took off)\b"#)
         // "50s", "the 40s": a pair of bells by their number (the plural
         // isn't "seconds": "hold for 30s" has no verb here).
-        let absolute = has(#"\b(to|at|using|use|with|make it|it's|its|now|grab|grabbing|grabbed|pick up|picking up|go with|going with|used|lifted|loaded)\s+(?:the |a )?(\d+(?:\.\d+)?s?|a hundred|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b"#)
+        let absolute = has(#"\b(to|at|using|use|with|make it|it's|its|now|grab|grabbing|grabbed|pick up|picking up|go with|going with|used|lifted|loaded)\s+(?:the )?(\d+(?:\.\d+)?s?|a hundred|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b"#)
             || has(#"\bthe \d+s\b"#)
         // Plates being loaded, said in passing: "I have a 25 on each side",
-        // "got 45s on both sides", "put the 25s on". A plate is "a 25" or
-        // "25s"; reps never are.
-        let plateTalk = perSide && sideNumber != nil
-            && (has(#"\b(a|an|the|two|2)\s+\d+(?:\.\d+)?s?\s"#) || has(#"\b\d+s\b"#)
-                || has(#"\b(have|got|loaded|loading|put|putting|threw|slapped|running)\b"#))
+        // "got 45s on both sides". It has to sound like a plate: a plural
+        // ("25s"), or "a 25" where 25 is a plate that exists. "I got 8 on
+        // each side" and "I did a 12 on each side" are reps, and a question
+        // ("do I have 10 on each side?") changes nothing.
+        let plateSizes: Set<Double> = [2.5, 5, 10, 15, 25, 35, 45, 55]
+        let asks = transcript.contains("?") || has(#"^\W*(do|did|does|should|can|could|is|are|was|were|what|how|which)\b"#)
+        let plateTalk = perSide && sideNumber != nil && !asks
+            && (sideIsPlural || (sideHasArticle && plateSizes.contains(sideNumber ?? 0)))
         // "10 each side" with no weight word is reps on a one-sided lift.
+        if perSide, asks { return nil }
         if perSide, !plateTalk, !has(#"\b(pounds?|lbs?|kg|kgs|kilos?|kilograms?|plates?)\b|\b\d+s\b"#) { return nil }
 
         // "More"/"less" only mean weight when a unit says so ("ten more

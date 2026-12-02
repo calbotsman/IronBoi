@@ -276,7 +276,23 @@ final class WeightPhrasingTests: XCTestCase {
         XCTAssertNil(WeightLoad.request(in: "12 reps each side"))
         // Said after the fact.
         XCTAssertEqual(WeightLoad.request(in: "I used 50")?.change, .to(50))
-        XCTAssertEqual(WeightLoad.request(in: "I lifted a 40")?.change, .to(40))
+        XCTAssertEqual(WeightLoad.request(in: "I lifted 40")?.change, .to(40))
+        XCTAssertEqual(resolve("a 45 and two 10s on each side", current: 95, .bar)?.platesPerSide, 65)
+        XCTAssertEqual(resolve("45s and 25s on each side", current: 95, .bar)?.platesPerSide, 70)
+    }
+
+    /// False positives are worse than misses: they silently change the
+    /// logged weight. Rep talk, effort talk and questions change nothing.
+    func testRepTalkIsNotPlates() {
+        for heard in ["I got 8 on each side", "got 10 on each side", "I've got 12 on both sides",
+                      "I did a 12 on each side", "Do I have 10 on each side?", "do I have a 25 on each side",
+                      "two more on each side", "got 8 on the left side", "30 seconds each side",
+                      "I'm at 95, 25 on each side", "set 2 25 on each side", "it's a 7", "with a 5 count pause",
+                      "I lifted 5 days this week"] {
+            XCTAssertNil(WeightLoad.request(in: heard), heard)
+        }
+        // A number across a comma is not another plate.
+        XCTAssertEqual(resolve("got 10, 45s on each side", current: 95, .bar), WeightResolution(pounds: 135, platesPerSide: 45))
     }
 }
 
