@@ -292,6 +292,7 @@ final class AppModel: NSObject, ObservableObject {
     func signOut() {
         do {
             try Auth.auth().signOut()
+            AudioHub.deleteLog()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -404,6 +405,7 @@ final class AppModel: NSObject, ObservableObject {
             let callable = callableFunctions.httpsCallable("deleteAccount")
             _ = try await callable.call([:] as [String: Any])
             if let uid = Auth.auth().currentUser?.uid { AIConsent.clear(for: uid) }
+            AudioHub.deleteLog()
             // Server wipe succeeded — locally drop the session. The auth
             // state listener attached in start() will fire user=nil and
             // tear down listeners + clear cached state.
@@ -420,6 +422,7 @@ final class AppModel: NSObject, ObservableObject {
 
         do {
             try await callCallable("resetMyData", data: [:])
+            AudioHub.deleteLog()
             if let userId = user?.uid { MemoryBriefCache.clear(userId: userId) }
             onboardingMessages = []
             messages = []

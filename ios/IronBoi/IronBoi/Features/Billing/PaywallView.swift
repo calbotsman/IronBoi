@@ -71,10 +71,17 @@ struct PaywallView: View {
                             }
                         }
 
-                        if let message = store.message {
+                        if let message = store.message ?? (dismissible ? nil : appModel.errorMessage) {
                             Text(message)
                                 .myoStyle(.body)
                                 .foregroundStyle(MyoColor.redPen)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        if dismissible, appModel.entitlement?.isTrial == true {
+                            Text("Subscribing now starts the paid period today; the rest of the free week isn't added on.")
+                                .font(.footnote)
+                                .foregroundStyle(MyoColor.Text.secondary.color)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -95,7 +102,8 @@ struct PaywallView: View {
                             // ways out live here too.
                             HStack(spacing: MyoTheme.Spacing.lg) {
                                 Button("Sign out") { appModel.signOut() }
-                                Button("Delete account…") { confirmDelete = true }
+                                Button(appModel.isOnboardingBusy ? "Deleting…" : "Delete account…") { confirmDelete = true }
+                                    .disabled(appModel.isOnboardingBusy)
                             }
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(MyoColor.Text.secondary.color)
@@ -153,7 +161,10 @@ struct PaywallView: View {
                 .padding(.bottom, MyoTheme.Spacing.lg)
             }
         }
-        .task { await store.loadProducts() }
+        .task {
+            store.clearMessage()
+            await store.loadProducts()
+        }
         .confirmationDialog("Delete your account and everything in it?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { Task { await appModel.deleteAccount() } }
             Button("Cancel", role: .cancel) {}

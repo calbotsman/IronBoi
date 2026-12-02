@@ -50,7 +50,7 @@ We do NOT currently collect:
 - **Location** — we don't ask for it and don't use it.
 - **Contacts, photos, or anything else outside our own app's data**.
 
-Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it, and nothing else is stored locally beyond what iOS keeps for the app. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.
+Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it; and a voice log (what the microphone heard as text, and what the coach did with it) that helps fix voice problems. The voice log leaves your phone only if you choose **Share voice log**, and it is erased when you sign out, start over or delete your account. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.
 
 ---
 
@@ -90,6 +90,7 @@ If you are outside the United States, your data will be transferred to and proce
 | **Proposed memory facts** (coach-inferred, not yet confirmed) | 14 days from creation. After that they are no longer shown or used, and they are erased with the rest of your account. |
 | Audit log entries | As long as the rest of your account; deleted with it. |
 | Server error logs (account ID and error codes, no content) | Up to 90 days. |
+| **Free-period record** | A one-way hash of your Apple sign-in identifier and the date your free period began, kept after account deletion so the free period is given once per Apple Account. It cannot be turned back into your identifier and holds nothing else. |
 | Deletion tombstone (`{ userId, deletedAt, requestedBy }`) | 7 years, for our records that a deletion request was processed. Never includes the deleted content itself. |
 
 ---

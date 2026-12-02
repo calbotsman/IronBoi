@@ -1,7 +1,7 @@
 # MYO 1.0 — App Store submission kit
 
 Paste-ready text for App Store Connect, plus the answers Apple asks for.
-Everything here matches what the app does in build 76 and what
+Everything here matches what the app does in the build cut after these changes (the first one after 76) and what
 `legal/privacy-policy.md` says. If one changes, change the other.
 
 ---
@@ -27,10 +27,15 @@ Everything here matches what the app does in build 76 and what
 > • Apple Watch. Start on your phone and MYO opens on your wrist. Live heart rate paces your rest: the coach tells you when you're actually recovered.
 > • Reads your recovery. With your permission, MYO looks at resting heart rate, HRV and sleep in Apple Health (including what Oura, Whoop or Garmin sync there) and offers a lighter day when you need one.
 > • Remembers you. Injuries, preferences, how you like to be talked to. You can see and delete everything it remembers.
-> • Saves to Apple Health. Every finished workout lands in Health.
+> • Saves to Apple Health. With your permission, finished workouts are saved to Health.
 > • Strength first, with cardio, mobility and timed holds when you want them.
 >
 > MYO is for adults 18+. It is not medical advice: if something hurts, it will tell you to see a clinician.
+>
+> Free for 7 days. After that MYO needs a subscription: $4.99 a month or $39.99 a year, auto-renewing; cancel any time in your Apple Account settings.
+>
+> Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+> Privacy policy: https://iron-boi.vercel.app/privacy-policy.html
 
 **Keywords** (100 max, comma-separated, no spaces after commas):
 `strength,workout,coach,voice,personal trainer,gym,lifting,rep counter,apple watch,heart rate,fitness`
@@ -51,7 +56,7 @@ Everything here matches what the app does in build 76 and what
 
 Tracking: **No.** MYO does not track users across other companies' apps or websites.
 
-For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking = No, Purpose = App Functionality** (only).
+For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking = No, Purpose = App Functionality**. Fitness and Other Data also get **Analytics**: a daily job counts sign-ups and returning users from workouts and profiles to tell whether MYO is working.
 
 | App Store Connect type | What it is in MYO |
 |---|---|
@@ -108,6 +113,8 @@ The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating
 >
 > Apple Watch: starting a workout on iPhone opens MYO on a paired Watch for live heart rate.
 >
+> Background modes: audio, because the coach speaks and listens with the phone locked during a workout; Bluetooth, because an optional heart-rate chest strap (You → Heart rate strap) keeps sending heart rate with the screen off.
+>
 > MYO is not a medical device and says so; the health screen refers users to a clinician when needed.
 
 **Contact:** Josh Long, support@thecombinationrule.com
@@ -131,11 +138,21 @@ The product IDs must match exactly; the app and the backend both look for these 
 - Paid Apps agreement, tax and banking active in App Store Connect (Business), or the products never load.
 - **License agreement:** MYO uses Apple's standard EULA. The paywall links to it; also add the line "Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" to the App Store description.
 - Small Business Program (15% instead of 30%), if not already enrolled.
-- Backend: set `MYO_APP_APPLE_ID` to the app's numeric Apple ID (App Information → Apple ID) so live purchases can be verified, and set `MYO_BILLING_ENFORCED=true` only once the build with the paywall is the one in the store. Until then nothing is blocked.
+- Backend: set `MYO_APP_APPLE_ID` to the app's numeric Apple ID (App Information → Apple ID) so live purchases can be verified, and set `MYO_BILLING_ENFORCED=true` **before submitting for review** (both lines are in `functions/.env.ironboi-prod`, commented out). No earlier build is public, so nobody is locked out, and the reviewer has to be able to reach the paywall. With either missing nothing is blocked.
+- Billing Grace Period in App Store Connect: leave it off for now; the backend ends access a day after the paid period ends.
 
 **Not built yet (fine for 1.0, worth doing after)**
 - App Store Server Notifications: today the backend learns about renewals and refunds when the app next opens, not the moment they happen.
-- A fresh free week can be had by deleting the account and signing up again.
+
+## 5b. Spend safety (do these before launch)
+
+The owner pays the AI bills. The backend now has per-account caps, daily ceilings across all accounts and a pause switch, but the last line of defence is at the providers:
+
+1. **Hard monthly limits at the providers**: a budget limit on the OpenAI project, a credit limit on the OpenRouter key, and a quota on the Text-to-Speech API in Google Cloud. Budget alerts alone don't stop spend.
+2. **Turn off Anonymous sign-in** in the Firebase console for ironboi-prod (the shipped app never uses it).
+3. **App Check**: finish `docs/operations/appcheck-enable-runbook.md` and set `IRONBOI_ENFORCE_APP_CHECK=true`.
+4. **The pause switch**: in Firestore, `ops/paidCalls` with `enabled: false` stops every paid call within a minute, no deploy. The same doc takes `maxCoachTurnsPerDay`, `maxLiveMintsPerDay` and `maxTtsCharsPerDay` (defaults 5,000 / 300 / 1,500,000 across all users).
+5. Live voice is the expensive part: each account gets 12 new sessions and 16 handovers a day. A session's length is not measured by the backend, so the provider limit in step 1 matters most.
 
 ---
 
@@ -145,8 +162,10 @@ Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in pr
 
 1. **Sign in with Apple key in Firebase** (prod). Without it the Apple token revoke on account deletion fails (deletion still works). Apple Developer → Keys → + → Sign in with Apple (primary App ID `com.thecombinationrule.ironboi`) → download the .p8. Then Firebase console → ironboi-prod → Authentication → Sign-in method → Apple → OAuth code flow: Team ID, Key ID, paste the .p8.
 2. **New build and backend deploy.** After build 76 the app gained the AI consent screen, privacy policy and support links, and the fuller privacy manifest; the `deleteAccount` function now also deletes the sign-in record. Cut a new build, deploy functions to prod, and use that build below.
-3. **Full device run on build 76** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
+3. **Full device run on the new build** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
 4. **Screenshots** (iPhone 6.9" + Watch).
-5. **Subscription products** (section 5a): create the two products, finish the Paid Apps agreement, set the two backend settings, and buy once with a sandbox tester on the device run.
+5. **Spend safety** (section 5b): provider limits, Anonymous sign-in off, App Check on.
+5a. **Deploy the privacy policy and support page** (they publish from `public/` when this merges) and check the live pages show the subscription text.
+5b. **Subscription products** (section 5a): create the two products, finish the Paid Apps agreement, set the two backend settings, and buy once with a sandbox tester on the device run.
 6. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
-7. In App Store Connect, choose build 76 for version 1.0 and submit.
+7. In App Store Connect, choose the new build (not 76) for version 1.0 and submit.
