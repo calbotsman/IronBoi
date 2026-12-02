@@ -81,6 +81,9 @@ struct LiveStatsPill: View {
         // "12" over "8" when the heart rate gained a digit.
         .lineLimit(1)
         .fixedSize()
+        // It can't wrap any more, so it mustn't grow past the screen (or
+        // under the profile button) at the largest text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 14)
         .frame(height: 34)
         .myoGlass(tint: recovered ? MyoTheme.Colors.sage.opacity(0.35) : nil)
@@ -105,7 +108,7 @@ struct LiveStatsPill: View {
         case .recovering(let drop, _):
             Text("\u{2193}\(drop) bpm")
                 .monospacedDigit()
-                .accessibilityLabel("Heart rate down \(drop) since the rest began")
+                .accessibilityLabel("Heart rate down \(drop) from its highest this rest")
         case .recovered:
             Text("Recovered")
         case .restLeft(let seconds):

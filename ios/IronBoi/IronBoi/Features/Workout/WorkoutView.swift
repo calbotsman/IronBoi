@@ -1810,8 +1810,11 @@ struct WorkoutWeightStepper: View {
                     Text(WeightLoad.label(weight, basis: basis))
                         .font(.subheadline.monospacedDigit().weight(.bold))
                         // Never cut short: "45 lb total" was showing as "45 lb to…".
+                        // Shrinks a little before it would push the row off
+                        // a narrow phone ("137.5 lb total").
                         .lineLimit(1)
-                        .fixedSize()
+                        .minimumScaleFactor(0.75)
+                        .layoutPriority(1)
                         .frame(minWidth: 68, minHeight: 40)
                 }
                 .buttonStyle(.plain)

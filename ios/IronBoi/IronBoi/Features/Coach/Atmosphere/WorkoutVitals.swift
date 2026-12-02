@@ -54,6 +54,7 @@ final class WorkoutVitals: ObservableObject {
     /// Highest reading this rest: the heart often keeps climbing for a few
     /// seconds after the set, so the drop is counted from the top.
     private var restPeakBpm: Int?
+    private var restShowedDrop = false
     private var recoveredReadings = 0
     private var recoveredThisRest = false
     private var lastReadingAt: Date?
@@ -96,6 +97,7 @@ final class WorkoutVitals: ObservableObject {
             restStartedAt = now
             restStartBpm = sample?.bpm
             restPeakBpm = nil
+            restShowedDrop = false
             recoveredReadings = 0
             recoveredThisRest = false
         } else if !resting, restStartedAt != nil {
@@ -129,7 +131,11 @@ final class WorkoutVitals: ObservableObject {
                 }
                 if recoveredThisRest {
                     shownContext = .recovered
-                } else if let peak = restPeakBpm, peak - sample.bpm >= 1 {
+                } else if let peak = restPeakBpm, peak - sample.bpm >= (restShowedDrop ? 0 : 2) {
+                    // Once it has shown a drop it stays on the drop (down to
+                    // "↓0") instead of flickering back to the clock each
+                    // time a reading touches the top again.
+                    restShowedDrop = true
                     // Live, from this rest's highest reading. (The one-minute
                     // figure on the sample is fixed once set, so the pill
                     // sat on it, often at 0, for the rest of the rest.)
