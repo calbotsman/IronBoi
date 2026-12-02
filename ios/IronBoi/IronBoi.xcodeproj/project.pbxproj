@@ -44,6 +44,7 @@
 		3F6F0206655328AA35C726F0 /* WorkoutCoaching.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF7F65B761BEF94F1AF3A78D /* WorkoutCoaching.swift */; };
 		40D3D039704A6A80E4F0B92A /* AppCheckProviderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F763B4CD6329C59A7EB310E4 /* AppCheckProviderFactory.swift */; };
 		424EB0211AEF2CF1F109FC9D /* WorkoutAtmosphere.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3507DAE6C985C908B6C22EC6 /* WorkoutAtmosphere.swift */; };
+		43E0F38968B00110C63A9D7C /* IntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22168C46F4F8DDB046217ABA /* IntervalTests.swift */; };
 		45B2225415238550102F6499 /* MemoryBriefCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57E02A95AC5A83BF0DDA0854 /* MemoryBriefCache.swift */; };
 		4E928C3BF29B14439260571F /* Atmosphere.metal in Sources */ = {isa = PBXBuildFile; fileRef = DFD8A357D155B142359BC4D9 /* Atmosphere.metal */; };
 		4EFF7681C8A26A5D67D5A922 /* RestActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A468463FE2879A9FF09B426B /* RestActivityAttributes.swift */; };
@@ -203,6 +204,7 @@
 		1B95702D3FB16E882BF8E3F9 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 		1EB7EFEA476C2D70BA6DBCAE /* MYOWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MYOWatch.entitlements; sourceTree = "<group>"; };
 		213F5D2E3D2DAFFAC3C5EABE /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
+		22168C46F4F8DDB046217ABA /* IntervalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalTests.swift; sourceTree = "<group>"; };
 		241473A5576E7F94D3F1BA1E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		24BF9313AF8C037C87B45F8A /* BillingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillingStore.swift; sourceTree = "<group>"; };
 		266544BE7FF9263E496FF3EB /* SocialCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialCard.swift; sourceTree = "<group>"; };
@@ -391,6 +393,7 @@
 				614F61C76821150F3F9EE78B /* BackupVoicePolicyTests.swift */,
 				DF08E19B82B68A9F1800268E /* EffortTests.swift */,
 				C8BF537C304698B396A4D0BC /* ExerciseMotionShim.swift */,
+				22168C46F4F8DDB046217ABA /* IntervalTests.swift */,
 				73551C805B0044EC1F0C4D06 /* LiveVoicePolicyTests.swift */,
 				9FA4ED854A7DF6FFF49CE800 /* RecoveryBaselineTests.swift */,
 				A404D09CD6F4C14ACA7EAFC8 /* SetCountTests.swift */,
@@ -920,6 +923,7 @@
 				6F05B9718C79D1C4CEFB54C5 /* EffortTests.swift in Sources */,
 				D197BCAB78C19472943E6B8F /* ExerciseKnowledge.swift in Sources */,
 				FAC3331659CDF488408A0A3B /* ExerciseMotionShim.swift in Sources */,
+				43E0F38968B00110C63A9D7C /* IntervalTests.swift in Sources */,
 				E12D9219931FCC256A09C96E /* LiveVoicePolicy.swift in Sources */,
 				7A2011631319A4C8C91958E6 /* LiveVoicePolicyTests.swift in Sources */,
 				F1CE67E9376886536D4FC62D /* RecoveryBaseline.swift in Sources */,
