@@ -221,20 +221,35 @@ struct TrainingRecapModel: Equatable {
         let deltaReps: Int?
     }
 
+    /// A rep target you changed in the workout, kept for next time.
+    struct NextReps: Equatable, Identifiable {
+        var id: String { exerciseName }
+        let exerciseName: String
+        let fromReps: Int
+        let toReps: Int
+    }
+
     let records: [PersonalRecordModel]
     let nextWeights: [NextWeight]
     let comparedToLast: [ComparedToLast]
     let volumeLb: Double
     let previousVolumeLb: Double?
     let streakWeeks: Int
+    var nextReps: [NextReps] = []
 
-    /// Worth a card: a record, a weight going up, or a streak running.
-    var hasNews: Bool { !records.isEmpty || !nextWeights.isEmpty || streakWeeks > 0 }
+    /// Worth a card: a record, a weight or rep target changing, or a streak running.
+    var hasNews: Bool { !records.isEmpty || !nextWeights.isEmpty || !nextReps.isEmpty || streakWeeks > 0 }
 }
 
 extension TrainingRecapModel: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case records, nextWeights, comparedToLast, volumeLb, previousVolumeLb, streakWeeks
+        case records, nextWeights, nextReps, comparedToLast, volumeLb, previousVolumeLb, streakWeeks
+    }
+
+    private struct RawNextReps: Decodable {
+        let exerciseName: String?
+        let fromReps: Int?
+        let toReps: Int?
     }
 
     // Every field optional, so one odd entry drops that entry, not the recap.
@@ -286,6 +301,11 @@ extension TrainingRecapModel: Decodable {
         volumeLb = (try? container.decodeIfPresent(Double.self, forKey: .volumeLb)) ?? 0
         previousVolumeLb = try? container.decodeIfPresent(Double.self, forKey: .previousVolumeLb)
         streakWeeks = (try? container.decodeIfPresent(Int.self, forKey: .streakWeeks)) ?? 0
+        let rawReps = try? container.decodeIfPresent([RawNextReps].self, forKey: .nextReps)
+        nextReps = (rawReps ?? []).compactMap { raw in
+            guard let name = raw.exerciseName, let from = raw.fromReps, let to = raw.toReps else { return nil }
+            return NextReps(exerciseName: name, fromReps: from, toReps: to)
+        }
     }
 }
 

@@ -326,6 +326,20 @@ export async function gateProgression(
       if (snap.exists) steppedAtFinish.add(sessionUpRefs[index].key);
     });
   }
+  // The same for a lift that came up well short and already went one step
+  // lighter at finish (a session-scoped deload event): those missed reps
+  // were answered there, so the gate neither holds nor deloads on them.
+  const droppedAtFinish = new Set<string>();
+  const sessionDownRefs = [...progressing.keys()]
+    .map((key) => ({ key, recent: latest.get(key) }))
+    .filter((entry) => entry.recent !== undefined)
+    .map(({ key, recent }) => ({ key, ref: db.doc(progressionEventPath(userId, progressionEventId(recent!.sessionId, "deload", key))) }));
+  if (sessionDownRefs.length > 0) {
+    const snaps = await db.getAll(...sessionDownRefs.map((entry) => entry.ref));
+    snaps.forEach((snap, index) => {
+      if (snap.exists) droppedAtFinish.add(sessionDownRefs[index].key);
+    });
+  }
   // Any session step since each lift's last gate, not just one on its
   // latest session: Monday's step then Thursday held lighter must not turn
   // into a second step at the gate. One single-field query (no index).
@@ -358,7 +372,8 @@ export async function gateProgression(
     const recent = latest.get(key);
     const performedSince =
       recent !== undefined && recent.date >= (baseline.lastGateDate ?? baseline.anchorDate);
-    const missed = performedSince && recent.reps.length > 0 && recent.reps.some((reps) => reps < exercise.reps);
+    const dropped = performedSince && droppedAtFinish.has(key);
+    const missed = !dropped && performedSince && recent.reps.length > 0 && recent.reps.some((reps) => reps < exercise.reps);
 
     let next = { ...baseline, lastGateWeekIndex: options.gateWeekIndex, lastGateDate: options.today, updatedAt: options.now };
     let outcome: string;
@@ -385,7 +400,8 @@ export async function gateProgression(
         outcome = "hold_missed_reps";
       }
     } else if (
-      (steppedAtFinish.has(key) && recent!.date >= (baseline.lastGateDate ?? baseline.anchorDate))
+      dropped
+      || (steppedAtFinish.has(key) && recent!.date >= (baseline.lastGateDate ?? baseline.anchorDate))
       || (sessionUpDates.get(key) ?? "") >= (baseline.lastGateDate ?? baseline.anchorDate)
     ) {
       // Restart the clock at the gate instead: the step stands, nothing stacks.

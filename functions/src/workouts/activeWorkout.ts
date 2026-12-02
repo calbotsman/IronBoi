@@ -36,7 +36,7 @@ import {
   loadBaselines,
   resolvePrescribedWeight,
 } from "./exerciseBaselines.js";
-import { ambiguousLifts, applySessionProgression, type SessionUp } from "./sessionProgression.js";
+import { ambiguousLifts, applySessionProgression, type RepChange, type SessionUp } from "./sessionProgression.js";
 import { buildTrainingRecap } from "../progress/trainingHistory.js";
 import { logTrainingHistoryFailure, writeTrainingHistory } from "../progress/trainingHistoryStore.js";
 import type { TrainingRecap } from "../contracts/coach-agent.js";
@@ -329,15 +329,21 @@ export async function finishWorkoutSession(
   // Double progression: every rep hit at the prescribed weight → next
   // session one step up, written with its reason. Best effort: the workout
   // is saved; a failure here costs the step, never the finish.
+  // Reps count too: a target you changed stays changed, and a lift you came
+  // up well short on starts one step lighter (sessionProgression.ts).
   let ups: SessionUp[] = [];
+  let downs: SessionUp[] = [];
+  let repChanges: RepChange[] = [];
   try {
-    ups = await applySessionProgression(db, userId, {
+    ({ ups, downs, repChanges } = await applySessionProgression(db, userId, {
       sessionId: request.sessionId,
       date: sessionDate,
+      // A session switched for something else isn't the plan's day.
+      ...(request.replacedWith ? {} : { dayKey }),
       exercises: completedExercises,
       changedInWorkout,
       now: new Date().toISOString(),
-    });
+    }));
   } catch (error) {
     safeLogger.warn("Session progression failed", {
       event: "session_progression_failed",
@@ -347,11 +353,11 @@ export async function finishWorkoutSession(
   }
   // A lift that just stepped up already has its new anchor; offering
   // "update to the weight you lifted" would pull it back down a step.
-  const stepped = new Set(ups.map((up) => up.exerciseKey));
+  const stepped = new Set([...ups, ...downs].map((up) => up.exerciseKey));
   const baselineSuggestions = changedInWorkout.filter((suggestion) => !stepped.has(normalizeExerciseKey(suggestion.exerciseName)));
 
   const recap = await recapFinishedWorkout(db, userId, request, completedExercises, startedAt, priorLogs);
-  const trainingRecap = await trainingRecapFor(db, userId, request.sessionId, sessionDate, ups);
+  const trainingRecap = await trainingRecapFor(db, userId, request.sessionId, sessionDate, [...ups, ...downs], repChanges);
 
   return {
     activeWorkout: completedSession,
@@ -373,6 +379,7 @@ async function trainingRecapFor(
   sessionId: string,
   today: string,
   ups: SessionUp[],
+  repChanges: RepChange[] = [],
 ): Promise<TrainingRecap | undefined> {
   try {
     const { history, sessions } = await writeTrainingHistory(db, userId, today);
@@ -380,6 +387,7 @@ async function trainingRecapFor(
       sessionId,
       sessions,
       nextWeights: ups.map((up) => ({ exerciseName: up.exerciseName.slice(0, 80), fromLb: up.fromLb, toLb: up.toLb, reason: up.reason })),
+      nextReps: repChanges.map((change) => ({ exerciseName: change.exerciseName.slice(0, 80), fromReps: change.fromReps, toReps: change.toReps })),
       streakWeeks: history.streak.currentWeeks,
     });
   } catch (error) {
