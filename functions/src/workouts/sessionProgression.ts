@@ -258,6 +258,55 @@ export function planSessionDrops(input: {
   return downs;
 }
 
+/**
+ * "You stopped at 10 on every set: is 10 your number?" Proposed, never
+ * applied: the finish card asks, and applyRepTargets commits the yes. A lift
+ * qualifies when its target stood and at least two sets ended on the same
+ * count, a different one from the target (short or over). Pure.
+ */
+export function deriveRepSuggestions(input: {
+  exercises: FinishedExercise[];
+  plannedReps: Map<string, number>;
+}): RepChange[] {
+  const suggestions: RepChange[] = [];
+  const seen = new Set<string>();
+  for (const exercise of input.exercises) {
+    const key = normalizeExerciseKey(exercise.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const planned = input.plannedReps.get(key);
+    if (planned === undefined || !(planned > 0) || planned !== exercise.targetReps) continue;
+    if (isTimedExercise(exercise.name)) continue;
+    const settled = settledReps(exercise);
+    if (settled === null || settled === planned) continue;
+    suggestions.push({ exerciseName: exercise.name, exerciseKey: key, fromReps: planned, toReps: settled });
+  }
+  return suggestions;
+}
+
+/**
+ * The rep count at least two completed sets ended on, when it's the most
+ * common one (ties go to the lower: the one that was certainly reached).
+ */
+export function settledReps(exercise: { targetReps: number; completedSets: Array<{ completed: boolean; reps?: number }> }): number | null {
+  const counts = new Map<number, number>();
+  for (const set of exercise.completedSets) {
+    if (!set.completed) continue;
+    const reps = set.reps ?? exercise.targetReps;
+    if (!Number.isInteger(reps) || reps <= 0 || reps > MAX_PLAN_REPS) continue;
+    counts.set(reps, (counts.get(reps) ?? 0) + 1);
+  }
+  let best: number | null = null;
+  let bestCount = 1;
+  for (const [reps, count] of counts) {
+    if (count > bestCount || (count === bestCount && best !== null && reps < best)) {
+      best = reps;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
 /** `days` with each changed lift's reps moved, where they still read the old number. */
 export function applyRepChangesToDays<Day extends { exercises: Array<{ name: string; reps: number }> }>(
   days: Record<string, Day>,
@@ -387,11 +436,16 @@ export async function applySessionProgression(
     date: input.date,
     ...(plannedReps ? { plannedReps } : {}),
   });
+  // Stopping on the same count set after set is asked about, not acted on:
+  // it may be the number the user wants, so the weight isn't moved for it.
+  const repSuggestions = plannedReps ? deriveRepSuggestions({ exercises: input.exercises, plannedReps }) : [];
+  const asked = new Set(repSuggestions.map((suggestion) => suggestion.exerciseKey));
   const downs = plannedReps
     ? planSessionDrops({ exercises: input.exercises, planDays: planData?.days, baselines, date: input.date, plannedReps })
+      .filter((down) => !asked.has(down.exerciseKey))
     : [];
   const repChanges = plannedReps ? planRepChanges({ exercises: input.exercises, plannedReps }) : [];
-  const changes: SessionChanges = { ups, downs, repChanges };
+  const changes: SessionChanges = { ups, downs, repChanges, repSuggestions };
   if (ups.length === 0 && downs.length === 0 && repChanges.length === 0 && input.changedInWorkout.length === 0) return changes;
 
   const batch = db.batch();
@@ -501,11 +555,17 @@ export async function applySessionProgression(
   return changes;
 }
 
-export type SessionChanges = { ups: SessionUp[]; downs: SessionDown[]; repChanges: RepChange[] };
+export type SessionChanges = {
+  ups: SessionUp[];
+  downs: SessionDown[];
+  repChanges: RepChange[];
+  // Asked on the finish card; nothing is written for these here.
+  repSuggestions: RepChange[];
+};
 
-type RepDay = { exercises: Array<{ name: string; reps: number }> };
+export type RepDay = { exercises: Array<{ name: string; reps: number }> };
 
-function isRepDay(value: unknown): value is RepDay {
+export function isRepDay(value: unknown): value is RepDay {
   return isRecord(value) && Array.isArray(value.exercises)
     && value.exercises.every((exercise) => isRecord(exercise) && typeof exercise.name === "string" && typeof exercise.reps === "number");
 }

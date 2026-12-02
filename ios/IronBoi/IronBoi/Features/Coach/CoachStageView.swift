@@ -300,7 +300,7 @@ struct CoachStageView: View {
     private var workoutCardOpen: Bool {
         let today = showTodayCard && appModel.activeWorkout == nil
         let live = appModel.activeWorkout != nil && workoutExpanded
-        return !appModel.pendingBaselineSuggestions.isEmpty || showReminderSetup || today || live
+        return !appModel.pendingBaselineSuggestions.isEmpty || !appModel.pendingRepSuggestions.isEmpty || showReminderSetup || today || live
     }
     /// What you're saying, as shown: the live coach's transcript when it
     /// has one (better in a noisy gym), else the phone's — and never a run
@@ -434,6 +434,7 @@ struct CoachStageView: View {
         .animation(MyoTheme.Motion.fade, value: showTodayCard)
         .animation(.easeInOut(duration: 0.35), value: workoutExpanded)
         .animation(MyoTheme.Motion.fade, value: appModel.pendingBaselineSuggestions.isEmpty)
+        .animation(MyoTheme.Motion.fade, value: appModel.pendingRepSuggestions.isEmpty)
         .animation(.easeInOut(duration: 0.35), value: appModel.activeWorkout?.sessionId)
         .onChange(of: askedForWorkout) { _, _ in askedForWorkoutCard() }
         .onPreferenceChange(OrbSlotKey.self) { orbSlot = $0 }
@@ -761,6 +762,10 @@ struct CoachStageView: View {
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else if !appModel.pendingBaselineSuggestions.isEmpty {
                     WeightFollowUpCard(suggestions: appModel.pendingBaselineSuggestions)
+                        .padding(.horizontal, MyoTheme.Spacing.md)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                } else if !appModel.pendingRepSuggestions.isEmpty {
+                    RepFollowUpCard(suggestions: appModel.pendingRepSuggestions)
                         .padding(.horizontal, MyoTheme.Spacing.md)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else if showsTrainingRecap, let recap = appModel.lastTrainingRecap {

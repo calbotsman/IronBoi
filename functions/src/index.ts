@@ -93,6 +93,7 @@ import {
 import { ApplyExerciseBaselinesRequest } from "./workouts/exerciseBaselines.js";
 import { GetSessionAlternativesRequest, getSessionAlternatives } from "./workouts/sessionAlternatives.js";
 import { applyExerciseBaselines } from "./workouts/rebaseline.js";
+import { ApplyRepTargetsRequest, applyRepTargets } from "./workouts/repTargets.js";
 import { writeRegeneratedPlanAndProgram } from "./workouts/program.js";
 import { rolloverTrainingPrograms } from "./workouts/rollover.js";
 import { safeLogger } from "./logging/safeLogger.js";
@@ -837,6 +838,14 @@ export const applyExerciseBaselinesCallable = onCall(CALLABLE_OPTS, async (reque
   const userId = requireUserId(request.auth);
   const parsed = ApplyExerciseBaselinesRequest.parse(request.data ?? {});
   return await applyExerciseBaselines(db, userId, parsed);
+});
+
+// The finish card's "make 10 your number?": the reps the sets ended on
+// become the plan's, on the user's yes.
+export const applyRepTargetsCallable = onCall(CALLABLE_OPTS, async (request) => {
+  const userId = requireUserId(request.auth);
+  const parsed = ApplyRepTargetsRequest.parse(request.data ?? {});
+  return await applyRepTargets(db, userId, parsed);
 });
 
 // Phase 2 Task 2.3 — proposal queue.

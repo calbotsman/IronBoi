@@ -1055,6 +1055,7 @@ export const AuditEventType = z.enum([
   // No review card means the audit log is the only record that it happened.
   "exercise_swapped",
   "exercise_baseline_rebaselined",
+  "exercise_reps_rebaselined",
   "profile_name_set",
   // Goal, experience, equipment or schedule changed after onboarding (from
   // the You screen or by telling the coach); the plan may be rebuilt.

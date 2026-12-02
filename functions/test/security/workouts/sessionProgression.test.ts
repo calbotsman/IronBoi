@@ -4,6 +4,7 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { TrainingHistory, TrainingRecap } from "../../../src/contracts/coach-agent.js";
 import { finishWorkoutSession, startWorkoutSession } from "../../../src/workouts/activeWorkout.js";
 import { rolloverTrainingPrograms } from "../../../src/workouts/rollover.js";
+import { applyRepTargets } from "../../../src/workouts/repTargets.js";
 import { applyRepChangesToDays, planRepChanges, planSessionDrops, planSessionProgression, plannedRepsFor } from "../../../src/workouts/sessionProgression.js";
 import { progressionEventId } from "../../../src/workouts/progressionEvents.js";
 import { refreshTrainingHistoryIfStale } from "../../../src/progress/trainingHistoryStore.js";
@@ -51,7 +52,7 @@ async function seed() {
 
 // Starts and finishes Monday's session on `date`; `reps(name)` says how many
 // reps each set of that exercise got (default: the target).
-async function train(date: string, reps: (name: string, target: number) => number = (_name, target) => target) {
+async function train(date: string, reps: (name: string, target: number, setIndex: number) => number = (_name, target) => target) {
   const session = await startWorkoutSession(
     db, USER_ID,
     { dayKey: "Mon", planId: "current", startedAt: `${date}T12:00:00.000Z`, clientDate: date, sessionId: `${date}_mon` },
@@ -63,7 +64,7 @@ async function train(date: string, reps: (name: string, target: number) => numbe
     clientDate: date,
     exercises: session.exercises.map((exercise) => ({
       ...exercise,
-      completedSets: exercise.completedSets.map((set) => ({ ...set, completed: true, reps: reps(exercise.name, exercise.targetReps) })),
+      completedSets: exercise.completedSets.map((set) => ({ ...set, completed: true, reps: reps(exercise.name, exercise.targetReps, set.setIndex) })),
     })),
   });
   return { session, result };
@@ -219,13 +220,15 @@ describe("session progression", () => {
 
   it("well short of a target you kept → one step lighter next time, and the weekly gate leaves it there", async () => {
     await seed();
-    const { result } = await train(START, (name, target) => (name === "Barbell Bench Press" ? 5 : target));
+    // Fading set to set (6, 5, 4), not settling on one count: too heavy.
+    const { result } = await train(START, (name, target, setIndex) => (name === "Barbell Bench Press" ? 6 - setIndex : target));
+    expect(result.repSuggestions).toEqual([]);
     expect(await anchor("barbell_bench_press")).toMatchObject({ anchorWeightLb: 150, anchorDate: START, source: "user_session" });
     expect(await planWeight(0)).toBe(150);
     const event = (await db.doc(progressionEventPath(USER_ID, progressionEventId(`${START}_mon`, "deload", "barbell_bench_press"))).get()).data();
-    expect(event).toMatchObject({ kind: "deload", fromLb: 155, toLb: 150, reason: "Got 5 of 8 at 155 lb: one step lighter next time" });
+    expect(event).toMatchObject({ kind: "deload", fromLb: 155, toLb: 150, reason: "Got 6 of 8 at 155 lb: one step lighter next time" });
     expect(result.trainingRecap?.nextWeights).toContainEqual(
-      { exerciseName: "Barbell Bench Press", fromLb: 155, toLb: 150, reason: "Got 5 of 8 at 155 lb: one step lighter next time" },
+      { exerciseName: "Barbell Bench Press", fromLb: 155, toLb: 150, reason: "Got 6 of 8 at 155 lb: one step lighter next time" },
     );
     // The reps stay the plan's.
     expect((await db.doc(workoutPlanPath(USER_ID, "current")).get()).data()?.days.Mon.exercises[0].reps).toBe(8);
@@ -236,6 +239,43 @@ describe("session progression", () => {
       .filter((doc) => doc.data().exerciseKey === "barbell_bench_press").map((doc) => doc.data().kind);
     expect(kinds).toEqual(["deload"]);
     expect((await anchor("barbell_bench_press"))?.consecutiveHolds ?? 0).toBe(0);
+  });
+
+  it("stopping on the same count set after set is asked about, and kept only on a yes", async () => {
+    await seed();
+    // 7, 7, 7 where the plan said 10; the bench stopped at 5 each set (well short).
+    const { session, result } = await train(START, (name, target) =>
+      name === "Dumbbell Goblet Squat" ? 7 : name === "Barbell Bench Press" ? 5 : target);
+    expect(result.repSuggestions).toEqual([
+      { exerciseName: "Barbell Bench Press", fromReps: 8, toReps: 5 },
+      { exerciseName: "Dumbbell Goblet Squat", fromReps: 10, toReps: 7 },
+    ]);
+    // Asked, so nothing moved: not the reps, and not the weight either.
+    const before = (await db.doc(workoutPlanPath(USER_ID, "current")).get()).data();
+    expect(before?.days.Mon.exercises[0]).toMatchObject({ reps: 8, weight: 155 });
+    expect(before?.days.Mon.exercises[1]).toMatchObject({ reps: 10, weight: 35 });
+    expect((await db.collection(progressionEventsCollection(USER_ID)).get()).docs.map((doc) => doc.data().kind)).toEqual([]);
+
+    // The user keeps one. A count the sets didn't end on is skipped; a lift
+    // that wasn't in the session is refused.
+    const kept = await applyRepTargets(db, USER_ID, {
+      sessionId: session.sessionId,
+      reps: [{ exerciseName: "Dumbbell Goblet Squat", reps: 7 }, { exerciseName: "Push-ups", reps: 3 }],
+    });
+    expect(kept).toMatchObject({ applied: ["Dumbbell Goblet Squat"], skipped: 1 });
+    const plan = (await db.doc(workoutPlanPath(USER_ID, "current")).get()).data();
+    expect(plan?.days.Mon.exercises[1]).toMatchObject({ reps: 7, weight: 35 });
+    expect(plan?.days.Mon.exercises[0]).toMatchObject({ reps: 8, weight: 155 });
+    expect(plan?.days.Mon.exercises[2]).toMatchObject({ reps: 12 });
+    const program = (await db.doc(trainingProgramPath(USER_ID)).get()).data();
+    expect(program?.weeks.map((week: { days: { Mon: typeof DAY } }) => week.days.Mon.exercises[1].reps)).toEqual([7, 7, 7, 7]);
+    await expect(applyRepTargets(db, USER_ID, { sessionId: session.sessionId, reps: [{ exerciseName: "Cable Fly", reps: 7 }] }))
+      .rejects.toThrow("rep_target_not_in_session");
+
+    const next = await startWorkoutSession(
+      db, USER_ID, { dayKey: "Mon", planId: "current", startedAt: "2026-08-05T12:00:00.000Z", clientDate: "2026-08-05" }, {},
+    );
+    expect(next.exercises[1]).toMatchObject({ targetReps: 7, targetWeight: 35 });
   });
 
   it("rep rules, pure: a little short holds, a changed target isn't a miss, a reduced day changes nothing", () => {

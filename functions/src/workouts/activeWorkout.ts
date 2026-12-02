@@ -334,8 +334,9 @@ export async function finishWorkoutSession(
   let ups: SessionUp[] = [];
   let downs: SessionUp[] = [];
   let repChanges: RepChange[] = [];
+  let repSuggestions: RepChange[] = [];
   try {
-    ({ ups, downs, repChanges } = await applySessionProgression(db, userId, {
+    ({ ups, downs, repChanges, repSuggestions } = await applySessionProgression(db, userId, {
       sessionId: request.sessionId,
       date: sessionDate,
       // A session switched for something else isn't the plan's day.
@@ -363,6 +364,11 @@ export async function finishWorkoutSession(
     activeWorkout: completedSession,
     workoutLog: log,
     baselineSuggestions,
+    // "You stopped at 10 each set: make 10 your number?" Proposed only;
+    // applyRepTargets commits the ones the user keeps.
+    repSuggestions: repSuggestions.map((suggestion) => ({
+      exerciseName: suggestion.exerciseName, fromReps: suggestion.fromReps, toReps: suggestion.toReps,
+    })),
     recap,
     ...(trainingRecap ? { trainingRecap } : {}),
   };
