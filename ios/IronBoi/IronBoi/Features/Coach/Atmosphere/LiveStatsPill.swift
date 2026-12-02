@@ -77,6 +77,10 @@ struct LiveStatsPill: View {
         }
         .font(.system(.footnote, design: .monospaced).weight(.medium))
         .foregroundStyle(MyoColor.Text.primary.color)
+        // One line, at its own width: a squeezed pill broke "128" into
+        // "12" over "8" when the heart rate gained a digit.
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 14)
         .frame(height: 34)
         .myoGlass(tint: recovered ? MyoTheme.Colors.sage.opacity(0.35) : nil)
