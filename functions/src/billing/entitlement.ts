@@ -15,11 +15,13 @@
 // It lives outside users/{uid} on purpose: "reset my data" wipes that tree,
 // and a reset must not hand out a second free week. deleteAccount removes it.
 
+import { createHash } from "node:crypto";
 import type { Firestore } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { safeLogger } from "../logging/safeLogger.js";
+import { deletedAccountPath } from "../paths.js";
 
 export const TRIAL_DAYS = 7;
 // A renewal can land a little after the old period ends, and clocks differ.
@@ -62,7 +64,43 @@ export type Entitlement = {
  * older build with no way to pay.
  */
 export function billingEnforced(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (env.MYO_BILLING_ENFORCED ?? "").trim().toLowerCase() === "true";
+  if ((env.MYO_BILLING_ENFORCED ?? "").trim().toLowerCase() !== "true") return false;
+  // Without the app's Apple ID no App Store purchase can be verified (only
+  // sandbox ones): enforcing then would take money and still lock people
+  // out. Stay open and say so loudly instead.
+  if (appAppleIdFrom(env) === undefined) {
+    if (!warnedNoAppleId) {
+      warnedNoAppleId = true;
+      safeLogger.error("Billing is switched on but MYO_APP_APPLE_ID is missing or not a number: not enforcing", {
+        event: "billing_enforced_without_app_apple_id",
+      });
+    }
+    return false;
+  }
+  return true;
+}
+let warnedNoAppleId = false;
+
+/** The app's numeric Apple ID (App Store Connect → App Information), if set. */
+export function appAppleIdFrom(env: NodeJS.ProcessEnv = process.env): number | undefined {
+  const raw = (env.MYO_APP_APPLE_ID ?? "").trim();
+  if (!/^\d{6,12}$/.test(raw)) return undefined;
+  return Number(raw);
+}
+
+// The free week belongs to the person, not the account: deleting the
+// account and signing in again with the same Apple ID must not start a new
+// one. Kept after deletion, as a one-way hash of Apple's user identifier
+// and the date the week began; nothing else.
+export const trialClaimPath = (appleSubject: string) =>
+  `trialClaims/${createHash("sha256").update(`myo-trial:${appleSubject}`).digest("hex")}`;
+
+/** Apple's stable user identifier from a Firebase ID token, if signed in with Apple. */
+export function appleSubjectFrom(auth: { token?: unknown } | null | undefined): string | undefined {
+  const identities = (auth?.token as { firebase?: { identities?: Record<string, unknown> } } | undefined)?.firebase?.identities;
+  const apple = identities?.["apple.com"];
+  const first = Array.isArray(apple) ? apple[0] : undefined;
+  return typeof first === "string" && first.length > 0 ? first : undefined;
 }
 
 /** Pure: what the stored doc comes to at `now`. */
@@ -88,19 +126,30 @@ export function evaluateEntitlement(
 }
 
 /** Reads the account's entitlement, starting its free week on first sight. */
-export async function loadEntitlement(db: Firestore, userId: string, now = new Date()): Promise<Entitlement> {
+export async function loadEntitlement(
+  db: Firestore,
+  userId: string,
+  now = new Date(),
+  appleSubject?: string,
+): Promise<Entitlement> {
   const ref = db.doc(billingPath(userId));
   const snap = await ref.get();
   let data = snap.exists ? snap.data() : undefined;
   if (typeof data?.trialStartedAt !== "string") {
-    const trialStartedAt = now.toISOString();
+    const claimRef = appleSubject ? db.doc(trialClaimPath(appleSubject)) : undefined;
     // create-if-absent in a transaction: two first calls at once must not
     // each start (and so restart) the week.
     data = await db.runTransaction(async (transaction) => {
-      const fresh = await transaction.get(ref);
+      const [fresh, claim] = await Promise.all([transaction.get(ref), claimRef ? transaction.get(claimRef) : undefined]);
       const current = fresh.exists ? fresh.data() : undefined;
       if (typeof current?.trialStartedAt === "string") return current;
+      // This Apple ID already had its week (an earlier, deleted account).
+      const claimed = claim?.get("trialStartedAt");
+      const trialStartedAt = typeof claimed === "string" ? claimed : now.toISOString();
       transaction.set(ref, { userId, trialStartedAt, serverUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      if (claimRef && typeof claimed !== "string") {
+        transaction.set(claimRef, { trialStartedAt, serverUpdatedAt: FieldValue.serverTimestamp() });
+      }
       return { ...(current ?? {}), userId, trialStartedAt };
     });
   }
@@ -113,11 +162,16 @@ export async function loadEntitlement(db: Firestore, userId: string, now = new D
  * paywall on it. A failure to READ the entitlement lets the call through:
  * a Firestore blip must not stop a paying user mid-workout.
  */
-export async function requireEntitlement(db: Firestore, userId: string, now = new Date()): Promise<void> {
+export async function requireEntitlement(
+  db: Firestore,
+  userId: string,
+  now = new Date(),
+  appleSubject?: string,
+): Promise<void> {
   if (!billingEnforced()) return;
   let entitlement: Entitlement;
   try {
-    entitlement = await loadEntitlement(db, userId, now);
+    entitlement = await loadEntitlement(db, userId, now, appleSubject);
   } catch (error) {
     safeLogger.warn("Entitlement check failed open", {
       event: "entitlement_check_failed",
@@ -165,6 +219,7 @@ export async function syncAppStoreTransactions(
   request: SyncAppStoreTransactionsRequest,
   verify: TransactionVerifier,
   now = new Date(),
+  appleSubject?: string,
 ): Promise<Entitlement> {
   let best: StoredSubscription | undefined;
   for (const signed of request.signedTransactions) {
@@ -175,7 +230,8 @@ export async function syncAppStoreTransactions(
       safeLogger.warn("App Store transaction rejected", {
         event: "app_store_transaction_rejected",
         userId,
-        errorDetail: error instanceof Error ? error.message.slice(0, 200) : "unknown_error",
+        // Apple's library throws with a numeric `status` and no message.
+        errorDetail: `${error instanceof Error ? error.message.slice(0, 160) : "unknown_error"} status=${String((error as { status?: unknown })?.status ?? "none")}`,
       });
       continue;
     }
@@ -202,9 +258,14 @@ export async function syncAppStoreTransactions(
       const owner = ownerSnap.exists ? ownerSnap.get("userId") : undefined;
       if (typeof owner === "string" && owner !== userId) {
         // Already another account's. It moves only if that account is gone
-        // (deleted, then signed up again with the same Apple ID).
-        const other = await transaction.get(db.doc(billingPath(owner)));
-        if (other.exists) return false;
+        // (deleted, then signed up again with the same Apple ID): no billing
+        // record, or a deletion tombstone (a late sync from the dying
+        // session can put the billing record back).
+        const [other, tombstone] = await Promise.all([
+          transaction.get(db.doc(billingPath(owner))),
+          transaction.get(db.doc(deletedAccountPath(owner))),
+        ]);
+        if (other.exists && !tombstone.exists) return false;
       }
       transaction.set(ownerRef, { userId, updatedAt: subscription.updatedAt, serverUpdatedAt: FieldValue.serverTimestamp() });
       transaction.set(billingRef, { userId, subscription, serverUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -214,7 +275,7 @@ export async function syncAppStoreTransactions(
       safeLogger.warn("App Store purchase belongs to another account", { event: "app_store_purchase_other_account", userId });
     }
   }
-  return loadEntitlement(db, userId, now);
+  return loadEntitlement(db, userId, now, appleSubject);
 }
 
 // A live one beats a revoked one; then the later expiry.

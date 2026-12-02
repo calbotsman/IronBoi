@@ -54,9 +54,14 @@ export const StartLiveCoachSessionRequest = z.object({
 
 export const LIVE_MODEL_DEFAULT = "gemini-3.8-live";
 export const LIVE_VOICE_DEFAULT = "Kore";
-export const LIVE_MINTS_PER_DAY_DEFAULT = 40;
-/** Handovers (about one per 7.5 min of live talk) — roughly 25 hours a day. */
-export const LIVE_HANDOVERS_PER_DAY_DEFAULT = 200;
+export const LIVE_MINTS_PER_DAY_DEFAULT = 12;
+/**
+ * Handovers: one per 7.5 min of live talk on Gemini (about two hours a day),
+ * one per 45 min on OpenAI. Each mint can run a session the server never
+ * sees end, so these two numbers are the per-account ceiling on live voice
+ * spend (2026-12 cost audit: 40 + 200 allowed more than 24 hours a day).
+ */
+export const LIVE_HANDOVERS_PER_DAY_DEFAULT = 16;
 const TOKEN_MINUTES = 15;
 const NEW_SESSION_SECONDS = 60;
 

@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { CollectionReference, DocumentReference } from "firebase-admin/firestore";
 import { FieldValue } from "firebase-admin/firestore";
 import { defineSecret } from "firebase-functions/params";
-import { SynthesizeSpeechRequest, synthesizeSpeech, ttsAllowedForSignInProvider } from "./voice/speech.js";
+import { SynthesizeSpeechRequest, coachAllowedForSignInProvider, synthesizeSpeech, ttsAllowedForSignInProvider } from "./voice/speech.js";
+import { assertPaidCallsOpen } from "./usage/globalGuard.js";
+import { checkDailyUsageCap, recordCoachTurnUsage } from "./usage/cap.js";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { rebuildMemoryBrief } from "./coach/memoryBrief.js";
 import {
@@ -96,6 +98,7 @@ import { applyExerciseBaselines } from "./workouts/rebaseline.js";
 import { appStoreVerifier } from "./billing/appStoreVerifier.js";
 import {
   SyncAppStoreTransactionsRequest,
+  appleSubjectFrom,
   deleteBillingRecords,
   loadEntitlement,
   requireEntitlement,
@@ -422,7 +425,7 @@ export const deleteAccount = onCall(
 // shows the paywall when it says "expired" and `enforced` is on.
 export const getEntitlementCallable = onCall(CALLABLE_OPTS, async (request) => {
   const userId = requireUserId(request.auth);
-  return { ok: true as const, entitlement: await loadEntitlement(db, userId) };
+  return { ok: true as const, entitlement: await loadEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth)) };
 });
 
 // The phone's current App Store entitlements (StoreKit 2 signed
@@ -435,7 +438,7 @@ export const syncAppStoreTransactionsCallable = onCall(
     const userId = requireUserId(request.auth);
     const parsed = SyncAppStoreTransactionsRequest.parse(request.data ?? {});
     cachedAppStoreVerifier ??= appStoreVerifier();
-    return { ok: true as const, entitlement: await syncAppStoreTransactions(db, userId, parsed, cachedAppStoreVerifier) };
+    return { ok: true as const, entitlement: await syncAppStoreTransactions(db, userId, parsed, cachedAppStoreVerifier, new Date(), appleSubjectFrom(request.auth)) };
   },
 );
 
@@ -651,8 +654,9 @@ export const startLiveCoachSession = onCall(
     if (!liveAllowedForSignInProvider(signInProvider)) {
       throw new HttpsError("permission-denied", "live_voice_requires_sign_in");
     }
-    await requireEntitlement(db, userId);
+    await requireEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth));
     const parsed = parseCallablePayload(StartLiveCoachSessionRequest, request.data ?? {}, "startLiveCoachSession");
+    await assertPaidCallsOpen(db, "liveMints");
     // The phone's pick (Preferences → Voice engine), else the operator's
     // default (IRONBOI_LIVE_PROVIDER). An OpenAI client secret doesn't lock
     // the session (a client can session.update its own instructions), so an
@@ -736,6 +740,14 @@ export const startLiveCoachSession = onCall(
   },
 );
 
+/** The text coach and onboarding: not for anonymous uids (see coachAllowedForSignInProvider). */
+function requireCoachSignIn(auth: { token?: unknown } | null | undefined) {
+  const signInProvider = (auth?.token as { firebase?: { sign_in_provider?: string } } | undefined)?.firebase?.sign_in_provider;
+  if (!coachAllowedForSignInProvider(signInProvider)) {
+    throw new HttpsError("permission-denied", "coach_requires_sign_in");
+  }
+}
+
 function requireLiveUser(request: { auth?: { uid: string; token: unknown } | null }) {
   const userId = requireUserId(request.auth as Parameters<typeof requireUserId>[0]);
   if (!liveVoiceEnabled()) throw new HttpsError("failed-precondition", "live_voice_disabled");
@@ -753,6 +765,7 @@ export const recordLiveTurnCallable = onCall(
   { ...CALLABLE_OPTS, timeoutSeconds: 40, memory: "256MiB", secrets: [geminiApiKey, openRouterApiKey] },
   async (request) => {
     const userId = requireLiveUser(request);
+    await requireEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth));
     const turn = parseCallablePayload(RecordLiveTurnRequest, request.data, "recordLiveTurn");
     const provider = selectCoachModelProvider({
       geminiApiKey: geminiApiKey.value() || process.env.GEMINI_API_KEY,
@@ -788,8 +801,9 @@ export const synthesizeSpeechCallable = onCall(
     if (!ttsAllowedForSignInProvider(signInProvider)) {
       throw new HttpsError("permission-denied", "tts_requires_sign_in");
     }
-    await requireEntitlement(db, userId);
+    await requireEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth));
     const parsed = parseCallablePayload(SynthesizeSpeechRequest, request.data, "synthesizeSpeech");
+    await assertPaidCallsOpen(db, "ttsChars", parsed.text.length);
     const cap = await checkDailyTtsCap(db, userId, parsed.text.length);
     if (!cap.allowed) {
       safeLogger.warn("Spoken-reply cap reached", {
@@ -1146,8 +1160,10 @@ export const createCoachSession = onCall(
 export const sendCoachMessage = onCall(CALLABLE_OPTS, async (request) => {
   const userId = requireUserId(request.auth);
   logAppCheckPresence("sendCoachMessage", request.app !== undefined, userId);
-  await requireEntitlement(db, userId);
+  requireCoachSignIn(request.auth);
+  await requireEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth));
   const parsed = parseCallablePayload(IosCoachMessageRequest, request.data, "sendCoachMessage");
+  await assertPaidCallsOpen(db, "coachTurns");
   return handleSendCoachMessage(db, userId, parsed);
 });
 
@@ -1159,13 +1175,32 @@ export const sendOnboardingAnswer = onCall(
   { ...CALLABLE_OPTS, secrets: [geminiApiKey, openRouterApiKey] },
   async (request) => {
     const userId = requireUserId(request.auth);
-    await requireEntitlement(db, userId);
+    requireCoachSignIn(request.auth);
+    await requireEntitlement(db, userId, new Date(), appleSubjectFrom(request.auth));
     const parsed = parseCallablePayload(OnboardingAnswerRequest, request.data, "sendOnboardingAnswer");
     // Free answers are read by the coach's model for everything they say.
-    const understand = modelUnderstander(selectCoachModelProvider({
+    // That read is a paid call, so it counts against the same daily message
+    // cap as the coach (it had none: one account could loop it all day).
+    // Over the cap the answer is still taken, just not read by the model.
+    const model = modelUnderstander(selectCoachModelProvider({
       geminiApiKey: geminiApiKey.value() || process.env.GEMINI_API_KEY,
       openRouterApiKey: openRouterApiKey.value() || process.env.OPENROUTER_API_KEY,
     }));
+    const understand: typeof model = model && (async (input) => {
+      let dateKey: string;
+      try {
+        const cap = await checkDailyUsageCap(db, userId);
+        if (!cap.allowed) return null;
+        dateKey = cap.dateKey;
+        await assertPaidCallsOpen(db, "coachTurns");
+      } catch {
+        return null;
+      }
+      const understood = await model(input);
+      // No token counts come back from this read; the message count is the meter.
+      await recordCoachTurnUsage(db, userId, dateKey, { inputTokens: 0, outputTokens: 0 }).catch(() => undefined);
+      return understood;
+    });
     return processOnboardingAnswer(db, userId, parsed, seed.DEFAULT_PLAN, understand);
   },
 );
@@ -1295,6 +1330,14 @@ export const onUserCoachMessageCreated = onDocumentCreated(
     if (!data || data.role !== "user" || data.status !== "queued") return;
 
     const { userId, sessionId, messageId } = event.params;
+    // Second lock behind the callable's: no paid turn for an account whose
+    // free week is over, however the message doc came to exist.
+    try {
+      await requireEntitlement(db, userId);
+    } catch {
+      safeLogger.warn("Coach turn refused: no entitlement", { event: "coach_turn_no_entitlement", userId });
+      return;
+    }
     const turnId = randomUUID();
 
     // Recovery (resting HR, HRV, sleep) is only for this one reply: it is
