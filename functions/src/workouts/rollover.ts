@@ -333,7 +333,12 @@ export async function gateProgression(
   const sessionDownRefs = [...progressing.keys()]
     .map((key) => ({ key, recent: latest.get(key) }))
     .filter((entry) => entry.recent !== undefined)
-    .map(({ key, recent }) => ({ key, ref: db.doc(progressionEventPath(userId, progressionEventId(recent!.sessionId, "deload", key))) }));
+    .flatMap(({ key, recent }) => (["deload", "reps_changed"] as const).map((kind) => ({
+      key,
+      // "reps_changed": the reps were the user's choice that session (cut
+      // from 15 to 10), so hitting them is not a reason to add weight.
+      ref: db.doc(progressionEventPath(userId, progressionEventId(recent!.sessionId, kind, key))),
+    })));
   if (sessionDownRefs.length > 0) {
     const snaps = await db.getAll(...sessionDownRefs.map((entry) => entry.ref));
     snaps.forEach((snap, index) => {

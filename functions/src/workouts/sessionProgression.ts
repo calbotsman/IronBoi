@@ -163,6 +163,30 @@ export type SessionDown = SessionUp;
 const WELL_SHORT = 0.75;
 const MAX_PLAN_REPS = 100;
 
+/** Reps by exercise key for a day's exercises (first entry wins). */
+export function plannedRepsOf(exercises: Array<{ name: string; reps: number }>): Map<string, number> {
+  const reps = new Map<string, number>();
+  for (const exercise of exercises) {
+    const key = normalizeExerciseKey(exercise.name);
+    if (!reps.has(key)) reps.set(key, exercise.reps);
+  }
+  return reps;
+}
+
+/**
+ * The session doc's `planSnapshot` (written at start) as planned reps.
+ * Undefined when there is none, or a dated override was served: then reps
+ * change nothing.
+ */
+export function plannedRepsFromSnapshot(snapshot: unknown): Map<string, number> | undefined {
+  if (!isRecord(snapshot) || snapshot.fromOverride !== false || !isRecord(snapshot.reps)) return undefined;
+  const reps = new Map<string, number>();
+  for (const [key, value] of Object.entries(snapshot.reps)) {
+    if (typeof value === "number" && Number.isFinite(value)) reps.set(key, value);
+  }
+  return reps;
+}
+
 /** Reps the plan asks for on `dayKey`, by exercise key. */
 export function plannedRepsFor(planDays: unknown, dayKey: string): Map<string, number> {
   const reps = new Map<string, number>();
@@ -204,8 +228,9 @@ export function planRepChanges(input: {
 
 /**
  * Lifts that were too heavy this session: the target stood, at least two
- * sets were done (one, for a one-set lift), none reached the target and
+ * sets were done, none reached the target and
  * together they came in under three quarters of it. Pure.
+ * (A one-set lift never qualifies.)
  */
 export function planSessionDrops(input: {
   exercises: FinishedExercise[];
@@ -229,15 +254,19 @@ export function planSessionDrops(input: {
     // Only against the plan's own target: a changed target is a rep change.
     if (input.plannedReps.get(key) !== exercise.targetReps) continue;
 
+    // Two sets, always: one bad set (then a swap, or stopping) proves little.
     const done = exercise.completedSets.filter((set) => set.completed);
-    if (done.length < Math.min(2, exercise.targetSets)) continue;
+    if (done.length < 2) continue;
     const reps = done.map((set) => set.reps ?? exercise.targetReps);
     if (reps.some((count) => count >= exercise.targetReps)) continue;
     const total = reps.reduce((sum, count) => sum + count, 0);
     if (!(total < WELL_SHORT * exercise.targetReps * done.length)) continue;
 
-    // From the lightest weight it was tried at: lighter than that is the point.
+    // From the lightest weight it was tried at: lighter than that is the
+    // point. Worked heavier than prescribed on every set: that's a weight
+    // the user chose, and the "keep the new weight?" card's to ask about.
     const weights = done.map((set) => set.weight ?? exercise.targetWeight);
+    if (Math.min(...weights) > exercise.targetWeight + WEIGHT_SLACK_LB) continue;
     const base = roundToPlate(Math.min(exercise.targetWeight, ...weights));
     const planExercise = planExercises.get(key);
     const rule = planExercise?.progression ?? defaultProgressionFor(exercise.name, base);
@@ -412,8 +441,9 @@ export async function applySessionProgression(
   input: {
     sessionId: string;
     date: string;
-    // The plan day this session ran; without it reps change nothing.
-    dayKey?: string;
+    // What the plan asked for when the session began (its planSnapshot);
+    // without it reps change nothing.
+    plannedReps?: Map<string, number>;
     exercises: FinishedExercise[];
     changedInWorkout: BaselineSuggestion[];
     now: string;
@@ -425,11 +455,8 @@ export async function applySessionProgression(
     loadBaselines(db, userId),
   ]);
   const planData = planSnap.exists ? planSnap.data() : undefined;
-  // A dated override (a ramp week, a short day) was served instead of the
-  // plan day: its reps aren't the plan's, so they prove nothing about it.
-  const reduced = isRecord(planData?.dailyOverrides) && planData.dailyOverrides[input.date] !== undefined;
-  const plannedReps = input.dayKey && !reduced ? plannedRepsFor(planData?.days, input.dayKey) : undefined;
-  const ups = planSessionProgression({
+  const plannedReps = input.plannedReps;
+  const allUps = planSessionProgression({
     exercises: input.exercises,
     planDays: planData?.days,
     baselines,
@@ -445,6 +472,11 @@ export async function applySessionProgression(
       .filter((down) => !asked.has(down.exerciseKey))
     : [];
   const repChanges = plannedReps ? planRepChanges({ exercises: input.exercises, plannedReps }) : [];
+  // One thing moves per lift per session: a lift whose reps are changing
+  // (or being asked about) keeps its weight, so "15 reps at the same
+  // weight" never arrives as "15 reps, and 5 lb more".
+  const repsMoving = new Set([...repChanges, ...repSuggestions].map((change) => change.exerciseKey));
+  const ups = allUps.filter((up) => !repsMoving.has(up.exerciseKey));
   const changes: SessionChanges = { ups, downs, repChanges, repSuggestions };
   if (ups.length === 0 && downs.length === 0 && repChanges.length === 0 && input.changedInWorkout.length === 0) return changes;
 
@@ -481,6 +513,13 @@ export async function applySessionProgression(
     }));
   }
 
+  for (const change of repChanges) {
+    // Tells History why, and tells the weekly gate this session's reps
+    // were a choice, not a hit target to reward (rollover.ts).
+    const exercise = input.exercises.find((entry) => normalizeExerciseKey(entry.name) === change.exerciseKey);
+    const weight = exercise?.targetWeight ?? 0;
+    writeProgressionEvent(db, batch, repsChangedEvent(userId, input.sessionId, change, weight, input.date, input.now));
+  }
   for (const down of downs) {
     // "user_session" also starts the 7-day wait before it can step back up.
     const doc = baselineDocFor(userId, down.exerciseName, down.toLb, input.date, "user_session", input.now, input.sessionId);
@@ -553,6 +592,22 @@ export async function applySessionProgression(
   }
   await batch.commit();
   return changes;
+}
+
+/** The event a changed rep target leaves: same weight both sides, the reps in words. */
+export function repsChangedEvent(userId: string, sessionId: string, change: RepChange, weightLb: number, date: string, now: string) {
+  return progressionEventDoc({
+    userId,
+    scope: sessionId,
+    kind: "reps_changed",
+    exerciseName: change.exerciseName,
+    date,
+    fromLb: weightLb,
+    toLb: weightLb,
+    reason: `Reps changed from ${change.fromReps} to ${change.toReps}; weight stays`,
+    sessionId,
+    now,
+  });
 }
 
 export type SessionChanges = {

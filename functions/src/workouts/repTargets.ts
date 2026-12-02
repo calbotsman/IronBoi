@@ -18,11 +18,13 @@ import { recordAuditEventBestEffort } from "../audit/log.js";
 import { safeLogger } from "../logging/safeLogger.js";
 import { trainingProgramPath, workoutPlanPath, workoutSessionPath } from "../paths.js";
 import { normalizeExerciseKey } from "./exerciseCatalog.js";
+import { writeProgressionEvent } from "./progressionEvents.js";
 import { ensureTrainingProgram, parseTrainingProgramDocument } from "./program.js";
 import {
   applyRepChangesToDays,
   isRepDay,
-  plannedRepsFor,
+  plannedRepsFromSnapshot,
+  repsChangedEvent,
   settledReps,
   type RepChange,
   type RepDay,
@@ -68,6 +70,7 @@ export async function applyRepTargets(
     if (sessionData.userId !== userId) throw new Error("workout_session_user_mismatch");
 
     const settled = new Map<string, number | null>();
+    const weights = new Map<string, number>();
     if (Array.isArray(sessionData.exercises)) {
       for (const exercise of sessionData.exercises) {
         if (!isRecord(exercise) || typeof exercise.name !== "string") continue;
@@ -78,13 +81,20 @@ export async function applyRepTargets(
           }))
           : [];
         const targetReps = typeof exercise.targetReps === "number" ? exercise.targetReps : 0;
-        settled.set(normalizeExerciseKey(exercise.name), settledReps({ targetReps, completedSets: sets }));
+        // The first block of a lift done twice: the one the card asked about.
+        const key = normalizeExerciseKey(exercise.name);
+        if (!settled.has(key)) {
+          settled.set(key, settledReps({ targetReps, completedSets: sets }));
+          weights.set(key, typeof exercise.targetWeight === "number" ? exercise.targetWeight : 0);
+        }
       }
     }
 
     const planData = planSnap.exists ? planSnap.data() : undefined;
-    const dayKey = typeof sessionData.dayKey === "string" ? sessionData.dayKey : "";
-    const planned = plannedRepsFor(planData?.days, dayKey);
+    // What the plan asked for when the session began: the same numbers the
+    // finish card's question was worked out from.
+    const planned = plannedRepsFromSnapshot(sessionData.planSnapshot) ?? new Map<string, number>();
+    const date = typeof sessionData.completedAt === "string" ? sessionData.completedAt.slice(0, 10) : now.slice(0, 10);
 
     const changes: RepChange[] = [];
     for (const entry of request.reps) {
@@ -97,6 +107,9 @@ export async function applyRepTargets(
       changes.push({ exerciseName: entry.exerciseName, exerciseKey: key, fromReps, toReps: entry.reps });
     }
     if (changes.length === 0) return changes;
+    for (const change of changes) {
+      writeProgressionEvent(db, transaction, repsChangedEvent(userId, request.sessionId, change, weights.get(change.exerciseKey) ?? 0, date, now));
+    }
 
     const rawDays = isRecord(planData?.days) ? planData.days : {};
     const days: Record<string, RepDay> = {};

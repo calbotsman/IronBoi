@@ -218,6 +218,67 @@ describe("session progression", () => {
     expect(next.exercises[1]).toMatchObject({ targetReps: 6, targetWeight: 35 });
   });
 
+  it("a rep change survives a retried finish and is not rewarded by the weekly step", async () => {
+    await seed();
+    const session = await startWorkoutSession(
+      db, USER_ID, { dayKey: "Mon", planId: "current", startedAt: `${START}T12:00:00.000Z`, clientDate: START, sessionId: `${START}_mon` }, {},
+    );
+    // The bench has a +5 lb a week rule. Its target is cut from 8 to 5, and hit.
+    const finish = () => finishWorkoutSession(db, USER_ID, {
+      sessionId: session.sessionId,
+      completedAt: `${START}T13:00:00.000Z`,
+      clientDate: START,
+      exercises: session.exercises.map((exercise) => {
+        const reps = exercise.name === "Barbell Bench Press" ? 5 : exercise.targetReps;
+        return { ...exercise, targetReps: reps, completedSets: exercise.completedSets.map((set) => ({ ...set, completed: true, reps })) };
+      }),
+    });
+    const first = await finish();
+    // The plan now reads 5; the second finish must still see "8 was asked".
+    const second = await finish();
+    for (const result of [first, second]) {
+      expect(result.trainingRecap?.nextReps).toEqual([{ exerciseName: "Barbell Bench Press", fromReps: 8, toReps: 5 }]);
+      // The squat steps on the first finish only; the bench on neither.
+      expect(result.trainingRecap?.nextWeights.map((next) => next.exerciseName)).not.toContain("Barbell Bench Press");
+    }
+    expect(await anchor("barbell_bench_press")).toMatchObject({ anchorWeightLb: 155, source: "plan_seed" });
+    const benchKinds = async () => (await db.collection(progressionEventsCollection(USER_ID)).get()).docs
+      .filter((doc) => doc.data().exerciseKey === "barbell_bench_press").map((doc) => doc.data().kind);
+    expect(await benchKinds()).toEqual(["reps_changed"]);
+
+    // A week on: five easy reps are not eight hit. No weekly step.
+    await rolloverTrainingPrograms(db, new Date("2026-08-10T00:30:00.000Z"));
+    expect(await benchKinds()).toEqual(["reps_changed"]);
+    expect((await anchor("barbell_bench_press"))?.anchorWeightLb).toBe(155);
+    expect(await planWeight(0)).toBe(155);
+  });
+
+  it("a reduced day's numbers never reach the plan, whatever day it is finished on", async () => {
+    await seed();
+    // Wednesday carries a dated light day; it is done a day early, on Tuesday.
+    const light = { ...DAY, exercises: DAY.exercises.map((exercise) => ({ ...exercise, reps: Math.max(1, exercise.reps - 4), weight: Math.round(exercise.weight * 0.6) })) };
+    await db.doc(workoutPlanPath(USER_ID, "current")).set({ days: { Wed: DAY }, dailyOverrides: { "2026-08-05": light } }, { merge: true });
+    const session = await startWorkoutSession(
+      db, USER_ID, { dayKey: "Wed", planId: "current", startedAt: "2026-08-04T12:00:00.000Z", clientDate: "2026-08-04" }, {},
+    );
+    expect(session.exercises[0].targetReps).toBe(4);
+    const result = await finishWorkoutSession(db, USER_ID, {
+      sessionId: session.sessionId,
+      completedAt: "2026-08-04T13:00:00.000Z",
+      clientDate: "2026-08-04",
+      exercises: session.exercises.map((exercise) => ({
+        ...exercise,
+        completedSets: exercise.completedSets.map((set) => ({ ...set, completed: true, reps: 2 })),
+      })),
+    });
+    expect(result.repSuggestions).toEqual([]);
+    expect(result.trainingRecap?.nextReps).toBeUndefined();
+    const plan = (await db.doc(workoutPlanPath(USER_ID, "current")).get()).data();
+    expect(plan?.days.Wed.exercises[0]).toMatchObject({ reps: 8, weight: 155 });
+    expect((await db.collection(progressionEventsCollection(USER_ID)).get()).docs.map((doc) => doc.data().kind)
+      .filter((kind) => kind === "deload" || kind === "reps_changed")).toEqual([]);
+  });
+
   it("well short of a target you kept → one step lighter next time, and the weekly gate leaves it there", async () => {
     await seed();
     // Fading set to set (6, 5, 4), not settling on one count: too heavy.
@@ -271,11 +332,24 @@ describe("session progression", () => {
     expect(program?.weeks.map((week: { days: { Mon: typeof DAY } }) => week.days.Mon.exercises[1].reps)).toEqual([7, 7, 7, 7]);
     await expect(applyRepTargets(db, USER_ID, { sessionId: session.sessionId, reps: [{ exerciseName: "Cable Fly", reps: 7 }] }))
       .rejects.toThrow("rep_target_not_in_session");
+    // History gets the reason, at the weight it was done at.
+    const keptEvent = (await db.doc(progressionEventPath(USER_ID, progressionEventId(session.sessionId, "reps_changed", "dumbbell_goblet_squat"))).get()).data();
+    expect(keptEvent).toMatchObject({ kind: "reps_changed", fromLb: 35, toLb: 35, reason: "Reps changed from 10 to 7; weight stays" });
 
     const next = await startWorkoutSession(
       db, USER_ID, { dayKey: "Mon", planId: "current", startedAt: "2026-08-05T12:00:00.000Z", clientDate: "2026-08-05" }, {},
     );
     expect(next.exercises[1]).toMatchObject({ targetReps: 7, targetWeight: 35 });
+  });
+
+  it("going over the target every set is asked about too, and the weight waits for the answer", async () => {
+    await seed();
+    const { result } = await train(START, (name, target) => (name === "Dumbbell Goblet Squat" ? 14 : target));
+    expect(result.repSuggestions).toEqual([{ exerciseName: "Dumbbell Goblet Squat", fromReps: 10, toReps: 14 }]);
+    expect(await anchor("dumbbell_goblet_squat")).toBeUndefined();
+    expect(await planWeight(1)).toBe(35);
+    // The bench hit its eights and steps as before.
+    expect(await anchor("barbell_bench_press")).toMatchObject({ anchorWeightLb: 160 });
   });
 
   it("rep rules, pure: a little short holds, a changed target isn't a miss, a reduced day changes nothing", () => {
@@ -292,8 +366,13 @@ describe("session progression", () => {
     expect(drops(lift(8, [6, 6, 6]))).toEqual([]);
     expect(drops(lift(8, [8, 4, 4]))).toEqual([]);
     expect(drops(lift(8, [5, 5, 5]))).toEqual([expect.objectContaining({ fromLb: 155, toLb: 150 })]);
-    // One set proves little.
+    // One set proves little, even when it was the lift's only set left
+    // (swapped out after a bad first set).
     expect(drops({ ...lift(8, [3]), targetSets: 3 })).toEqual([]);
+    expect(drops(lift(8, [3]))).toEqual([]);
+    // Loaded heavier than prescribed on every set: that's the weight card's question.
+    const heavier = lift(8, [4, 3, 3]);
+    expect(drops({ ...heavier, completedSets: heavier.completedSets.map((set) => ({ ...set, weight: 175 })) })).toEqual([]);
     // Target changed to 5 and done: a rep change, never a drop or a step up.
     const changed = lift(5, [5, 5, 5]);
     expect(drops(changed)).toEqual([]);

@@ -36,7 +36,14 @@ import {
   loadBaselines,
   resolvePrescribedWeight,
 } from "./exerciseBaselines.js";
-import { ambiguousLifts, applySessionProgression, type RepChange, type SessionUp } from "./sessionProgression.js";
+import {
+  ambiguousLifts,
+  applySessionProgression,
+  plannedRepsFromSnapshot,
+  plannedRepsOf,
+  type RepChange,
+  type SessionUp,
+} from "./sessionProgression.js";
 import { buildTrainingRecap } from "../progress/trainingHistory.js";
 import { logTrainingHistoryFailure, writeTrainingHistory } from "../progress/trainingHistoryStore.js";
 import type { TrainingRecap } from "../contracts/coach-agent.js";
@@ -166,6 +173,15 @@ export async function startWorkoutSession(
     }),
     db.doc(workoutSessionPath(userId, sessionId)).set({
       ...activeWorkout,
+      // What the plan asked for when the session began (server-only; the
+      // session doc isn't client-writable). Finish compares against THIS,
+      // not the plan as it reads later: the plan can change mid-workout,
+      // and a retried finish must see the same picture. `fromOverride`: a
+      // dated override was served, so its numbers aren't the plan's.
+      planSnapshot: {
+        fromOverride,
+        reps: Object.fromEntries(plannedRepsOf(dayPlan.exercises)),
+      },
       serverUpdatedAt: FieldValue.serverTimestamp(),
     }),
   ]);
@@ -339,8 +355,10 @@ export async function finishWorkoutSession(
     ({ ups, downs, repChanges, repSuggestions } = await applySessionProgression(db, userId, {
       sessionId: request.sessionId,
       date: sessionDate,
-      // A session switched for something else isn't the plan's day.
-      ...(request.replacedWith ? {} : { dayKey }),
+      // A session switched for something else isn't the plan's day; one
+      // served from a dated override, or started before snapshots existed,
+      // has no plan numbers to compare with.
+      ...(request.replacedWith ? {} : { plannedReps: plannedRepsFromSnapshot(sessionSnap.get("planSnapshot")) }),
       exercises: completedExercises,
       changedInWorkout,
       now: new Date().toISOString(),

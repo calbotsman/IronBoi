@@ -831,6 +831,7 @@ export const ProgressionEventKind = z.enum([
   "deload",              // two missed-rep holds → down 10%
   "changed_in_workout",  // the user (or the coach, by voice) lifted a different weight than prescribed
   "plan_change",         // an approved plan adjustment changed it
+  "reps_changed",        // the user's rep target for the lift changed (theirs, or kept from a finish card); weight unchanged
 ]);
 
 export const ProgressionEvent = z.object({
