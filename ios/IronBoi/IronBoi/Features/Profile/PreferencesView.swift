@@ -602,7 +602,7 @@ struct PreferencesView: View {
             .buttonStyle(.plain)
             .disabled(appModel.isWorkoutBusy)
 
-            Text("Overwrites your current week with a fresh plan from your preferences. Coach-chat customizations will be lost.")
+            Text("Replaces this week with a fresh plan built from your profile. Changes you made with Coach will be lost.")
                 .font(.caption)
                 .foregroundStyle(MyoTheme.Colors.ink.opacity(0.5))
 
@@ -616,7 +616,7 @@ struct PreferencesView: View {
             Button("Cancel", role: .cancel) {}
             Button("Rebuild", role: .destructive) { Task { await regenerate() } }
         } message: {
-            Text("This overwrites your current weekly plan with one built from your preferences. Anything you've adjusted via the coach will be lost.")
+            Text("Replaces this week with a fresh plan built from your profile. Changes you made with Coach will be lost.")
         }
     }
 
@@ -690,7 +690,7 @@ struct PreferencesView: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(entitlement.isSubscribed ? "Manage subscription" : "See plans")
+                            Text(entitlement.isSubscribed ? "Manage subscription" : "See subscription plans")
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(MyoTheme.Colors.ink)
                             Text(Self.subscriptionLine(entitlement))
@@ -783,7 +783,7 @@ struct PreferencesView: View {
                 showDeleteAccountFinalConfirm = true
             }
         } message: {
-            Text("This will permanently delete your MYO account, all your workouts, daily checks, coach history, and memory facts the coach has saved about you. This cannot be undone."
+            Text("This permanently deletes your MYO account and everything in it: your workouts, daily checks, coach history and what the coach remembers about you. This can't be undone."
                  + (appModel.entitlement?.isSubscribed == true
                     ? "\n\nYour App Store subscription is not cancelled by this. Cancel it in your Apple Account settings, or Apple will keep charging you." : ""))
         }
