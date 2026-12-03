@@ -5,6 +5,7 @@ import SwiftUI
 struct EffortCard: View {
     let onAnswer: (WorkoutEffort) -> Void
     let onSkip: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: MyoTheme.Spacing.md) {
@@ -13,6 +14,7 @@ struct EffortCard: View {
                     .myoStyle(.label)
                     .textCase(.uppercase)
                     .foregroundStyle(MyoColor.redPen)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button(action: onSkip) {
                     Image(systemName: "xmark")
@@ -29,8 +31,14 @@ struct EffortCard: View {
             Text("How did that feel?")
                 .font(.system(.title2).weight(.bold))
                 .foregroundStyle(MyoColor.Text.primary.color)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: MyoTheme.Spacing.sm) {
+            // Side by side; one under the other at accessibility text
+            // sizes, where three across cut the words short.
+            let answers = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: MyoTheme.Spacing.sm))
+                : AnyLayout(HStackLayout(spacing: MyoTheme.Spacing.sm))
+            answers {
                 ForEach(WorkoutEffort.allCases) { effort in
                     Button { onAnswer(effort) } label: {
                         Text(effort.label)
@@ -50,6 +58,9 @@ struct EffortCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .myoCard()
         .shadow(color: MyoTheme.Colors.shadow.opacity(0.10), radius: 28, y: 10)
+        // The coach screen doesn't scroll, so the card stops growing at the
+        // first accessibility size; past that it ran off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -86,6 +97,10 @@ struct TrainingRecapCard: View {
             lines.append(Line(id: "next-\(next.id)", icon: delta < 0 ? "arrow.down" : "arrow.up",
                               text: "Next time: \(next.exerciseName) \(WeightLoad.number(next.toLb)) lb\(change)"))
         }
+        for next in recap.nextReps.prefix(3) {
+            lines.append(Line(id: "reps-\(next.id)", icon: "repeat",
+                              text: "Next time: \(next.exerciseName) \(next.toReps) reps, not \(next.fromReps)"))
+        }
         if recap.streakWeeks > 0 {
             lines.append(Line(id: "streak", icon: "flame.fill",
                               text: recap.streakWeeks == 1 ? "1-week streak" : "\(recap.streakWeeks)-week streak"))
@@ -100,6 +115,7 @@ struct TrainingRecapCard: View {
                     .myoStyle(.label)
                     .textCase(.uppercase)
                     .foregroundStyle(MyoColor.redPen)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
@@ -120,7 +136,9 @@ struct TrainingRecapCard: View {
                         Image(systemName: line.icon)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(MyoTheme.Colors.coachAmber)
-                            .frame(width: 22)
+                            // Grows with the text, so a large icon
+                            // doesn't run into the line beside it.
+                            .frame(minWidth: 22)
                             .accessibilityHidden(true)
                         Text(line.text)
                             .font(.body.weight(.semibold))
@@ -134,6 +152,9 @@ struct TrainingRecapCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .myoCard()
         .shadow(color: MyoTheme.Colors.shadow.opacity(0.10), radius: 28, y: 10)
+        // The coach screen doesn't scroll, so the card stops growing at the
+        // first accessibility size; past that it ran off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -200,6 +221,9 @@ struct ReminderSetupCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .myoCard()
         .shadow(color: MyoTheme.Colors.shadow.opacity(0.10), radius: 28, y: 10)
+        // The coach screen doesn't scroll, so the card stops growing at the
+        // first accessibility size; past that it ran off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

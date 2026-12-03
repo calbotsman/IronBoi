@@ -1072,6 +1072,7 @@ private enum EventText {
         case "deload": return "Eased off"
         case "changed_in_workout": return "Changed in the workout"
         case "plan_change": return "Plan change"
+        case "reps_changed": return "Reps changed"
         default: return kind.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }

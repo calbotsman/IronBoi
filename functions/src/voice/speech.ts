@@ -79,6 +79,20 @@ export function ttsAllowedForSignInProvider(
   return env.IRONBOI_TTS_ALLOW_ANONYMOUS === "true";
 }
 
+/**
+ * The text coach and onboarding's free answers call the model too. An
+ * anonymous uid costs nothing to mint (anyone with the public web key can),
+ * and each one would be a fresh free week with fresh caps. Refused unless
+ * the project says otherwise (staging, for the simulator's dev sign-in).
+ */
+export function coachAllowedForSignInProvider(
+  signInProvider: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (signInProvider !== "anonymous") return true;
+  return env.IRONBOI_COACH_ALLOW_ANONYMOUS === "true";
+}
+
 /** Our voice names → OpenAI's closest (kept in step with liveOpenAI.ts). */
 const OPENAI_TTS_VOICE: Record<string, string> = {
   Sulafat: "marin", Laomedeia: "coral", Kore: "sage", Achernar: "shimmer",

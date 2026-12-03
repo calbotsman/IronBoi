@@ -6,6 +6,10 @@ import SwiftUI
 struct WeightFollowUpCard: View {
     @EnvironmentObject private var appModel: AppModel
     let suggestions: [BaselineSuggestion]
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// At accessibility text sizes a name and its change don't fit on one
+    /// line, and neither do the two buttons: stack them.
+    private var stacked: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MyoTheme.Spacing.md) {
@@ -13,57 +17,98 @@ struct WeightFollowUpCard: View {
                 .myoStyle(.label)
                 .textCase(.uppercase)
                 .foregroundStyle(MyoColor.redPen)
+                .fixedSize(horizontal: false, vertical: true)
             Text(suggestions.count == 1 ? "Keep the new weight?" : "Keep the new weights?")
                 .font(.system(.title2).weight(.bold))
                 .foregroundStyle(MyoColor.Text.primary.color)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: 0) {
                 ForEach(Array(suggestions.enumerated()), id: \.offset) { index, s in
                     if index > 0 { MyoHairline() }
-                    HStack {
-                        Text(s.exerciseName)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(MyoColor.Text.primary.color)
-                        Spacer()
+                    row(name: s.exerciseName) {
                         Text(WeightLoad.change(from: s.fromLb, to: s.toLb, for: s.exerciseName))
                             .font(.system(.subheadline, design: .monospaced).weight(.semibold))
                             .foregroundStyle(s.toLb > s.fromLb ? MyoTheme.Colors.ochre : MyoColor.Text.secondary.color)
+                            .lineLimit(stacked ? 2 : 1)
+                            .fixedSize(horizontal: !stacked, vertical: stacked)
                     }
                     .padding(.vertical, 10)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(s.exerciseName): \(WeightLoad.label(s.toLb, for: s.exerciseName)) instead of \(WeightLoad.number(s.fromLb))")
                 }
             }
 
-            HStack(spacing: MyoTheme.Spacing.sm) {
-                Button {
-                    appModel.dismissBaselineSuggestions()
-                } label: {
-                    Text("Not now")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(MyoColor.Text.secondary.color)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .overlay(Capsule().stroke(MyoColor.hairline, lineWidth: 1))
+            if stacked {
+                // Large text: one under the other, the yes on top, so
+                // neither label is cut short.
+                VStack(spacing: MyoTheme.Spacing.sm) {
+                    keepButton
+                    notNowButton
                 }
-                .buttonStyle(.plain)
-                .frame(maxWidth: 130)
-
-                Button {
-                    Task { await appModel.applyBaselineSuggestions(suggestions) }
-                } label: {
-                    HStack(spacing: MyoTheme.Spacing.sm) {
-                        if appModel.isWorkoutBusy { ProgressView().tint(MyoTheme.Colors.cream) }
-                        Text("Keep for next time").font(.body.weight(.semibold))
-                    }
-                    .foregroundStyle(MyoTheme.Colors.cream)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(MyoTheme.Colors.ink, in: Capsule())
+            } else {
+                HStack(spacing: MyoTheme.Spacing.sm) {
+                    notNowButton.frame(maxWidth: 130)
+                    keepButton
                 }
-                .buttonStyle(.plain)
-                .disabled(appModel.isWorkoutBusy)
             }
         }
         .padding(MyoTheme.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .myoCard()
         .shadow(color: MyoTheme.Colors.shadow.opacity(0.10), radius: 28, y: 10)
+        // The coach screen doesn't scroll, so the card stops growing at the
+        // first accessibility size; past that it ran off the screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var notNowButton: some View {
+        Button {
+            appModel.dismissBaselineSuggestions()
+        } label: {
+            Text("Not now")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(MyoColor.Text.secondary.color)
+                .padding(.vertical, MyoTheme.Spacing.sm)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .overlay(Capsule().stroke(MyoColor.hairline, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var keepButton: some View {
+        Button {
+            Task { await appModel.applyBaselineSuggestions(suggestions) }
+        } label: {
+            HStack(spacing: MyoTheme.Spacing.sm) {
+                if appModel.isWorkoutBusy { ProgressView().tint(MyoTheme.Colors.cream) }
+                Text("Keep for next time")
+                    .font(.body.weight(.semibold))
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(MyoTheme.Colors.cream)
+            .padding(.vertical, MyoTheme.Spacing.sm)
+            .padding(.horizontal, stacked ? MyoTheme.Spacing.md : 0)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(MyoTheme.Colors.ink, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(appModel.isWorkoutBusy)
+    }
+
+    private func row<Change: View>(name: String, @ViewBuilder change: () -> Change) -> some View {
+        let nameText = Text(name)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(MyoColor.Text.primary.color)
+            .fixedSize(horizontal: false, vertical: true)
+        return Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 2) { nameText; change() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack { nameText; Spacer(); change() }
+            }
+        }
     }
 }
