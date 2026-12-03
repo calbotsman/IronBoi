@@ -63,9 +63,23 @@ enum WorkoutEdit: Equatable {
            let index = find(m[0]) {
             return .swapForSomething(index)
         }
-        if let m = first(#"^(?:can (?:we|i|you) |let's |lets |i want to |i'd like to )?(?:swap|switch|replace|sub|change)(?: out)? (?:the |this |that )?(.+?)(?: for me)?(?: please)?\??$"#),
+        // "I need to change your barbell back squad" (2026-12-02: it went to
+        // the text coach), "let's swap that out", "can we switch this one".
+        let asking = #"^(?:hey |ok |okay |so |and |actually )*(?:(?:can|could) (?:we|i|you) |let's |lets |let me |i want to |i wanna |i'd like to |i need to |i have to |i've got to |i gotta |we need to |we should |i'm going to |i'm gonna |gonna )?"#
+        if let m = first(asking + #"(?:swap|switch|replace|sub|change)(?: out)? (?:the |this |that |your |my )?(.+?)(?: out)?(?: for me)?(?: please)?(?: today)?\??$"#),
            !m[0].contains(" for "), !m[0].contains(" with "), let index = find(m[0]) {
             return .swapForSomething(index)
+        }
+        // "Let's swap that out", "can we change it": the lift you're on.
+        if let current,
+           first(asking + #"(?:swap|switch|replace|sub|change) (?:it|that|this|this one|that one|this exercise|this lift)(?: out)?(?: for me)?(?: please)?$"#) != nil {
+            return .swapForSomething(current)
+        }
+        // "Can we do something else?", "I want a different exercise": the
+        // lift you're on.
+        if let current,
+           first(asking + #"(?:do|try|have|get|pick|i want|i need|give me) (?:something else|something different|a different (?:one|exercise|lift|move)|another (?:exercise|lift|move|option))(?: instead)?(?: for (?:this|that)(?: one)?)?(?: please)?(?: today)?$"#) != nil {
+            return .swapForSomething(current)
         }
         if let m = first(#"\b(?:do|let's do|lets do|i'll do|ill do) (.+?) instead of (?:the )?(.+)$"#),
            let index = find(m[1]) {

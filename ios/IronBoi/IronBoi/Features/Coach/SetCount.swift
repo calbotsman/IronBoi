@@ -154,3 +154,47 @@ struct SetCount: Equatable {
         return (both.left, both.right)
     }
 }
+
+/// A count whose start the recogniser missed. With the phone's mic a few
+/// feet away only some numbers arrive, each as its own short utterance:
+/// "Four." … "Six." … "11." (2026-12-02), none of which can start a count
+/// on its own — a lone "four" is as likely the room, the music or an answer.
+/// Two of them are different: a second bare number, higher than the first,
+/// arriving when it should for the reps between them, is someone counting.
+/// The count is taken up at that second number.
+///
+/// What never counts: one stray number; a number that doesn't rise ("four",
+/// "four"); two said in one breath ("twenty, twenty-five" is a weight); two
+/// too far apart to be the same set; anything past 30.
+struct CountPickup: Equatable {
+    /// The last bare number that couldn't start a count, and when.
+    private(set) var candidate: Int?
+    private(set) var heardAt: Date?
+
+    /// Faster than this per rep is someone listing numbers, not lifting.
+    static let fastestRep: TimeInterval = 0.8
+    /// Slower than this per rep and the two numbers aren't one set.
+    static let slowestRep: TimeInterval = 6
+    /// The most reps the recogniser may have lost between the two numbers.
+    static let widestGap = 6
+
+    /// A bare number was heard (`WorkoutVoice.bareNumber`) while no count
+    /// is running. Returns the count to take up, or nil (and remembers the
+    /// number for next time).
+    mutating func hear(_ number: Int, at time: Date) -> Int? {
+        defer {
+            // The same number again is the same word still on screen (the
+            // transcript grows as you speak): keep when it was first heard.
+            if number != candidate { candidate = number; heardAt = time }
+        }
+        guard let first = candidate, let since = heardAt, number > first, number - first <= Self.widestGap else { return nil }
+        let perRep = time.timeIntervalSince(since) / Double(number - first)
+        guard perRep >= Self.fastestRep, perRep <= Self.slowestRep else { return nil }
+        return number
+    }
+
+    mutating func reset() {
+        candidate = nil
+        heardAt = nil
+    }
+}

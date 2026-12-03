@@ -25,6 +25,9 @@ targets:
           - GoogleService-Info.plist
       # The lock-screen rest countdown's data, shared with the widget.
       - path: RestWidget/RestActivityAttributes.swift
+      # Local test purchases for Xcode runs only: in the project, never in the app.
+      - path: MYO.storekit
+        buildPhase: none
       # Written by the prebuild script below and gitignored, so a fresh
       # checkout doesn't have it when xcodegen runs. Listed on its own as
       # optional so the project always bundles it; without it Firebase
@@ -166,7 +169,7 @@ targets:
         # export-compliance question so it isn't asked on every upload.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSMicrophoneUsageDescription: MYO uses the microphone so you can speak to your coach.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: MYO saves your finished workouts to Apple Health so they count toward your activity.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: MYO saves your finished workouts, with their heart rate and active energy, to Apple Health so they count toward your activity.
         # Read: live heart rate and active energy from a Watch workout (Services/WatchWorkoutLink.swift).
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: MYO connects to your heart rate strap so your coach can pace your rests.
         # Phase 4 adds recovery reads (Services/HealthSync.swift readRecovery), asked from You → Training.
@@ -184,6 +187,9 @@ targets:
           INFOPLIST_KEY_IronBoiCallableBaseURL: https://us-central1-ironboi-prod.cloudfunctions.net
     scheme:
       testTargets: []
+      # Local test purchases when run from Xcode (no App Store Connect
+      # needed): the two subscription products at their launch prices.
+      storeKitConfiguration: MYO.storekit
       environmentVariables:
         # Pin the App Check debug token so it survives reinstalls and
         # simulator resets. Register this ONE token in Firebase Console →
