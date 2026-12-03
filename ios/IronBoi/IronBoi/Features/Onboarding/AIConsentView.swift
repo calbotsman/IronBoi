@@ -35,6 +35,10 @@ enum AIConsent {
 struct AIConsentView: View {
     let onAgree: () -> Void
     let onDecline: () -> Void
+    /// Signing in already made an account; saying no must be able to remove it.
+    var onDelete: (() -> Void)? = nil
+
+    @State private var confirmDelete = false
 
     var body: some View {
         ZStack {
@@ -71,6 +75,23 @@ struct AIConsentView: View {
                         Text("It is used to answer you. It is not sold and not used for ads.")
                             .myoStyle(.body)
                             .foregroundStyle(MyoColor.Text.secondary.color)
+
+                        Text("MYO is training guidance, not medical advice. Check with a doctor before you start if you have a health condition.")
+                            .myoStyle(.body)
+                            .foregroundStyle(MyoColor.Text.secondary.color)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text("MYO is free for 7 days. After that it needs a subscription, shown with its price before you pay anything.")
+                            .myoStyle(.body)
+                            .foregroundStyle(MyoColor.Text.secondary.color)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if onDelete != nil {
+                            Button("Delete my account instead…") { confirmDelete = true }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(MyoColor.Text.secondary.color)
+                                .frame(minHeight: 44)
+                        }
 
                     }
                     .padding(.horizontal, MyoTheme.Spacing.lg)
@@ -114,7 +135,15 @@ struct AIConsentView: View {
                 .padding(.bottom, MyoTheme.Spacing.lg)
             }
         }
+        .confirmationDialog(deleteDialogTitle, isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete account", role: .destructive) { onDelete?() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Removes the account that signing in created. This can't be undone.")
+        }
     }
+
+    private var deleteDialogTitle: String { "Delete your account?" }
 
     private func row(_ who: String, _ what: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {

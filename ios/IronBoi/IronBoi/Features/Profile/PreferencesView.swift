@@ -681,7 +681,9 @@ struct PreferencesView: View {
                 .buttonStyle(.plain)
             }
 
-            if let entitlement = appModel.entitlement, entitlement.enforced || entitlement.isSubscribed {
+            // Always there once known, so the plans can be found (and bought)
+            // before the free week ends, and by App Review.
+            if let entitlement = appModel.entitlement {
                 MyoHairline()
                 Button {
                     if entitlement.isSubscribed { showManageSubscription = true } else { showPlans = true }
@@ -781,7 +783,9 @@ struct PreferencesView: View {
                 showDeleteAccountFinalConfirm = true
             }
         } message: {
-            Text("This will permanently delete your MYO account, all your workouts, daily checks, coach history, and memory facts the coach has saved about you. This cannot be undone.")
+            Text("This will permanently delete your MYO account, all your workouts, daily checks, coach history, and memory facts the coach has saved about you. This cannot be undone."
+                 + (appModel.entitlement?.isSubscribed == true
+                    ? "\n\nYour App Store subscription is not cancelled by this. Cancel it in your Apple Account settings, or Apple will keep charging you." : ""))
         }
         .alert("Are you sure?", isPresented: $showDeleteAccountFinalConfirm) {
             Button("Cancel", role: .cancel) {}

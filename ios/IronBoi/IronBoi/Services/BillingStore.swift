@@ -50,8 +50,16 @@ final class BillingStore: ObservableObject {
         guard updates == nil else { return }
         updates = Task { [weak self] in
             for await update in Transaction.updates {
-                if case .verified(let transaction) = update { await transaction.finish() }
-                await self?.refresh()
+                var revoked: String?
+                if case .verified(let transaction) = update {
+                    await transaction.finish()
+                    // A refund: it has left the current entitlements, so
+                    // this is the only time the backend can be shown it.
+                    if transaction.revocationDate != nil, Self.productIds.contains(transaction.productID) {
+                        revoked = update.jwsRepresentation
+                    }
+                }
+                await self?.refresh(also: revoked)
             }
         }
     }
@@ -59,15 +67,18 @@ final class BillingStore: ObservableObject {
     /// Sends the phone's current App Store entitlements to the backend and
     /// takes back what the account may use. With nothing bought it just
     /// reads the free-week state.
-    func refresh() async {
+    func refresh(also extra: String? = nil) async {
         guard let appModel, appModel.user != nil else { return }
-        var signed: [String] = []
+        var signed: [String] = extra.map { [$0] } ?? []
         for await entitlement in Transaction.currentEntitlements {
             guard Self.productIds.contains(entitlement.unsafePayloadValue.productID) else { continue }
             signed.append(entitlement.jwsRepresentation)
         }
         await appModel.refreshEntitlement(signedTransactions: signed)
     }
+
+    /// The paywall opened: an old result (or another account's) isn't news.
+    func clearMessage() { message = nil }
 
     func loadProducts() async {
         guard products.isEmpty, !loadingProducts else { return }

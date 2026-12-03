@@ -59,7 +59,9 @@ struct AppRootView: View {
         #if DEBUG
         if ProcessInfo.processInfo.environment["MYO_PAYWALL_PREVIEW"] == "1" { return appModel.user != nil }
         #endif
-        return appModel.user != nil && appModel.entitlement?.blocksApp == true
+        // Never in the middle of a workout: logging stays open, and the
+        // paywall waits until the session is finished or put away.
+        return appModel.user != nil && appModel.entitlement?.blocksApp == true && appModel.activeWorkout == nil
     }
 
     private var needsAIConsent: Bool {
@@ -77,7 +79,8 @@ struct AppRootView: View {
                         AIConsent.give(for: uid)
                         agreedUserId = uid
                     },
-                    onDecline: { appModel.signOut() }
+                    onDecline: { appModel.signOut() },
+                    onDelete: { Task { await appModel.deleteAccount() } }
                 )
             } else if needsSubscription {
                 PaywallView()

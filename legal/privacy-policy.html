@@ -103,7 +103,6 @@
 </style>
 </head>
 <body>
-<!-- LEGAL REVIEW NEEDED (2026-11-05): "Train with friends" text added for the social prototype. Feature is behind a flag that is off; review before enabling. -->
 <main>
 
 <h1>MYO Privacy Policy</h1>
@@ -153,7 +152,7 @@
   <li><strong>Location</strong> — we don't ask for it and don't use it.</li>
   <li><strong>Contacts, photos, or anything else outside our own app's data</strong>.</li>
 </ul>
-<p>Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it, and nothing else is stored locally beyond what iOS keeps for the app. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.</p>
+<p>Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it; and a voice log (what the microphone heard as text, and what the coach did with it) that helps fix voice problems. The voice log leaves your phone only if you choose <strong>Share voice log</strong>, and it is erased when you sign out, start over or delete your account. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.</p>
 
 <h2>3. How we use your data</h2>
 <ul>
@@ -186,6 +185,7 @@
   <tr><td><strong>Proposed memory facts</strong> (coach-inferred, not yet confirmed)</td><td>14 days from creation. After that they are no longer shown or used, and they are erased with the rest of your account.</td></tr>
   <tr><td>Audit log entries</td><td>As long as the rest of your account; deleted with it.</td></tr>
   <tr><td>Server error logs (account ID and error codes, no content)</td><td>Up to 90 days.</td></tr>
+  <tr><td><strong>Free-period record</strong></td><td>A one-way hash of your Apple sign-in identifier and the date your free period began, kept after account deletion so the free period is given once per Apple Account. It cannot be turned back into your identifier and holds nothing else.</td></tr>
   <tr><td>Deletion tombstone (<code>{ userId, deletedAt, requestedBy }</code>)</td><td>7 years, for our records that a deletion request was processed. Never includes the deleted content itself.</td></tr>
 </table>
 

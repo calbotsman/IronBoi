@@ -1164,7 +1164,7 @@
 				INFOPLIST_KEY_IronBoiCallableBaseURL = "https://us-central1-ironboi-staging.cloudfunctions.net";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "MYO connects to your heart rate strap so your coach can pace your rests.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "MYO reads your heart rate and active energy during workouts so your coach can pace your rests, and, if you turn it on, your resting heart rate, HRV and sleep so your coach can offer a lighter session on low-recovery days.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "MYO saves your finished workouts to Apple Health so they count toward your activity.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "MYO saves your finished workouts, with their heart rate and active energy, to Apple Health so they count toward your activity.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MYO uses the microphone so you can speak to your coach.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MYO uses speech recognition to turn your voice into coach messages.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -1233,7 +1233,7 @@
 				INFOPLIST_KEY_IronBoiCallableBaseURL = "https://us-central1-ironboi-prod.cloudfunctions.net";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "MYO connects to your heart rate strap so your coach can pace your rests.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "MYO reads your heart rate and active energy during workouts so your coach can pace your rests, and, if you turn it on, your resting heart rate, HRV and sleep so your coach can offer a lighter session on low-recovery days.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "MYO saves your finished workouts to Apple Health so they count toward your activity.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "MYO saves your finished workouts, with their heart rate and active energy, to Apple Health so they count toward your activity.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MYO uses the microphone so you can speak to your coach.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MYO uses speech recognition to turn your voice into coach messages.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
