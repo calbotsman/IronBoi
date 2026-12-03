@@ -5,6 +5,8 @@ import SwiftUI
 enum MyoLinks {
     static let privacyPolicy = URL(string: "https://iron-boi.vercel.app/privacy-policy.html")!
     static let support = URL(string: "https://iron-boi.vercel.app/support.html")!
+    /// Apple's standard licence agreement (EULA), which MYO uses as its terms.
+    static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 }
 
 /// Apple guideline 5.1.2(i): say which third-party AI gets personal data and

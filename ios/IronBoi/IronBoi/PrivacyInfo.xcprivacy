@@ -159,6 +159,19 @@
       </array>
     </dict>
 
+    <!-- Subscription status from the App Store: product, expiry, transaction id. -->
+    <dict>
+      <key>NSPrivacyCollectedDataType</key>
+      <string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+      <key>NSPrivacyCollectedDataTypeLinked</key>
+      <true/>
+      <key>NSPrivacyCollectedDataTypeTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypePurposes</key>
+      <array>
+        <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+      </array>
+    </dict>
     <!-- Daily message and token counters for per-user spend caps. -->
     <dict>
       <key>NSPrivacyCollectedDataType</key>

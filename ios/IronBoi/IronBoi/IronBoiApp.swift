@@ -52,6 +52,16 @@ struct AppRootView: View {
     /// Set when "I agree" is tapped, so the gate lifts at once.
     @State private var agreedUserId: String?
 
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The free week is over and nothing's been bought (BillingStore).
+    private var needsSubscription: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MYO_PAYWALL_PREVIEW"] == "1" { return appModel.user != nil }
+        #endif
+        return appModel.user != nil && appModel.entitlement?.blocksApp == true
+    }
+
     private var needsAIConsent: Bool {
         guard let uid = appModel.user?.uid else { return false }
         return agreedUserId != uid && !AIConsent.isGiven(for: uid)
@@ -69,6 +79,8 @@ struct AppRootView: View {
                     },
                     onDecline: { appModel.signOut() }
                 )
+            } else if needsSubscription {
+                PaywallView()
             } else if appModel.user != nil && !appModel.profileLoaded {
                 // Signed in, profile still loading: plain paper, no guessing.
                 PaperBackground().ignoresSafeArea()
@@ -86,6 +98,15 @@ struct AppRootView: View {
         }
         .task {
             appModel.start()
+            BillingStore.shared.start(appModel)
+        }
+        // Who may use the coach: read at sign-in and each time the app comes
+        // back to the front (the free week can end while it's away).
+        .task(id: appModel.user?.uid) {
+            await BillingStore.shared.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await BillingStore.shared.refresh() } }
         }
         // Social prototype: with the flag off none of these do anything —
         // refresh() returns at once, the sheet never shows, links are ignored.

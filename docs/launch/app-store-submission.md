@@ -65,8 +65,9 @@ For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking 
 | **Sensitive Info** | The health screen asks about pregnancy and a baby in the last year; Apple lists pregnancy and childbirth information under Sensitive Info |
 | **Other Data** | Age, sex or gender, goals, equipment, schedule (profile) |
 | Usage Data → **Product Interaction** | Daily message/token counters for per-user spend caps |
+| Purchases → **Purchase History** | Subscription status from the App Store: product, expiry, Apple's transaction id, refund flag |
 
-Not collected: location, contacts, photos, browsing, purchases, financial info, diagnostics, advertising data.
+Not collected: location, contacts, photos, browsing, financial info (Apple takes the payment; MYO never sees card details), diagnostics, advertising data.
 
 The app's `PrivacyInfo.xcprivacy` lists the same types (Sensitive Info, Other Data and Product Interaction were added after build 76).
 
@@ -101,6 +102,8 @@ The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating
 >
 > The coach is AI. Typed and dictated messages, with the user's profile and training history, go to Google's Gemini model through OpenRouter. Live voice streams microphone audio and the same coaching context directly to OpenAI's Realtime API (or Google's Gemini Live) while a conversation is open. Right after sign-in, before anything is sent, a consent screen names these providers and what they receive; declining signs the user out. Both are also named in the privacy policy (sections 2, 3 and 11), which is linked from the sign-in screen and from Account; live voice is switchable under You → Your coach.
 >
+> Subscription: every account gets the full app free for 7 days from first sign-in, with no purchase needed. After that a paywall offers MYO Monthly and MYO Yearly (auto-renewing, one subscription group). The paywall shows the price and period, that it renews, Restore purchases, and links to the terms (Apple's standard EULA) and the privacy policy. To see the paywall without waiting, open Account → See plans. Sign out and Delete account are on the paywall too.
+>
 > Account deletion: profile icon on the coach screen → Account → Delete account…. It deletes the data and the sign-in record, and revokes the Sign in with Apple token.
 >
 > Apple Watch: starting a workout on iPhone opens MYO on a paired Watch for live heart rate.
@@ -108,6 +111,31 @@ The app itself only accepts ages 18 to 90 in setup, which matches the 18+ rating
 > MYO is not a medical device and says so; the health screen refers users to a clinician when needed.
 
 **Contact:** Josh Long, support@thecombinationrule.com
+
+---
+
+## 5a. Subscription (in-app purchase)
+
+MYO is free for 7 days from first sign-in, then needs a subscription. The app tracks the free week itself (no Apple introductory offer), so nobody is asked to pay or enter anything until it ends.
+
+**Create in App Store Connect → Subscriptions** (one group, e.g. "MYO"):
+
+| Reference name | Product ID | Period | Price (US) |
+|---|---|---|---|
+| MYO Yearly | `com.thecombinationrule.ironboi.sub.yearly` | 1 year | $39.99 |
+| MYO Monthly | `com.thecombinationrule.ironboi.sub.monthly` | 1 month | $4.99 |
+
+The product IDs must match exactly; the app and the backend both look for these two. Put Yearly above Monthly in the group. Each needs a display name, a description and a review screenshot of the paywall. Attach both to version 1.0 when submitting.
+
+**Also needed**
+- Paid Apps agreement, tax and banking active in App Store Connect (Business), or the products never load.
+- **License agreement:** MYO uses Apple's standard EULA. The paywall links to it; also add the line "Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" to the App Store description.
+- Small Business Program (15% instead of 30%), if not already enrolled.
+- Backend: set `MYO_APP_APPLE_ID` to the app's numeric Apple ID (App Information → Apple ID) so live purchases can be verified, and set `MYO_BILLING_ENFORCED=true` only once the build with the paywall is the one in the store. Until then nothing is blocked.
+
+**Not built yet (fine for 1.0, worth doing after)**
+- App Store Server Notifications: today the backend learns about renewals and refunds when the app next opens, not the moment they happen.
+- A fresh free week can be had by deleting the account and signing up again.
 
 ---
 
@@ -119,5 +147,6 @@ Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in pr
 2. **New build and backend deploy.** After build 76 the app gained the AI consent screen, privacy policy and support links, and the fuller privacy manifest; the `deleteAccount` function now also deletes the sign-in record. Cut a new build, deploy functions to prod, and use that build below.
 3. **Full device run on build 76** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
 4. **Screenshots** (iPhone 6.9" + Watch).
-5. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
-6. In App Store Connect, choose build 76 for version 1.0 and submit.
+5. **Subscription products** (section 5a): create the two products, finish the Paid Apps agreement, set the two backend settings, and buy once with a sandbox tester on the device run.
+6. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
+7. In App Store Connect, choose build 76 for version 1.0 and submit.

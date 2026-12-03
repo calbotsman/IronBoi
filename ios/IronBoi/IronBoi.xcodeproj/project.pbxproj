@@ -38,6 +38,7 @@
 		383796BBFA366CAEDCBB463D /* RestWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 506433B4D4221ED10E93B8B2 /* RestWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3CC76B586DFB89D458F96661 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 09A65CA69F32F34D53A925B5 /* FirebaseCore */; };
 		3E01D4D5C03D8368CF4038FC /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E065A9C8694D5D93A3F0B13 /* WatchViews.swift */; };
+		3E3EE289E7B1CB89A48999BA /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F202557353C1A1FE48D9855F /* PaywallView.swift */; };
 		3E5C18B933FC52AE142AD1C6 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7471B86DB66DD6B54955497F /* WorkoutView.swift */; };
 		3F6F0206655328AA35C726F0 /* WorkoutCoaching.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF7F65B761BEF94F1AF3A78D /* WorkoutCoaching.swift */; };
 		40D3D039704A6A80E4F0B92A /* AppCheckProviderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F763B4CD6329C59A7EB310E4 /* AppCheckProviderFactory.swift */; };
@@ -56,6 +57,7 @@
 		5B5852D55FB5FD1BAE4B5C9D /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 241473A5576E7F94D3F1BA1E /* README.md */; };
 		5C65D49F49125E6CE3EDC74A /* WatchMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2F3AA8A5075B9B87679253 /* WatchMessages.swift */; };
 		5D0502F7A2D1A4FB76B5FB5C /* AnalyzerRecognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B3B81CDDD9AE1C5E2F916F /* AnalyzerRecognition.swift */; };
+		5E2CD7FA748AE18B8FF71A5C /* BillingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BF9313AF8C037C87B45F8A /* BillingStore.swift */; };
 		5E959043BE8381E22181D226 /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F433BDABFADDC8C6D06785F7 /* RecordView.swift */; };
 		5E98F19676BE3E591B1B881B /* TypeBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E6486137A4FFFD180E600A3 /* TypeBar.swift */; };
 		6059BCCBAB9ECCB125267B5A /* OrbPhysics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56F34489DC4CA0B351BAF69F /* OrbPhysics.swift */; };
@@ -201,6 +203,7 @@
 		1EB7EFEA476C2D70BA6DBCAE /* MYOWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MYOWatch.entitlements; sourceTree = "<group>"; };
 		213F5D2E3D2DAFFAC3C5EABE /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
 		241473A5576E7F94D3F1BA1E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		24BF9313AF8C037C87B45F8A /* BillingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillingStore.swift; sourceTree = "<group>"; };
 		266544BE7FF9263E496FF3EB /* SocialCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialCard.swift; sourceTree = "<group>"; };
 		28819CABD07D045A8D3B68B8 /* AfterWorkoutCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfterWorkoutCards.swift; sourceTree = "<group>"; };
 		2C07DF5449417A159375AD4C /* AppModel+Watch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Watch.swift"; sourceTree = "<group>"; };
@@ -248,6 +251,7 @@
 		7879883696E212221E0C2A4C /* SessionAlternatives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAlternatives.swift; sourceTree = "<group>"; };
 		7F8422FF7929970FA81E0EEF /* MYOWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MYOWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7F85ADB4B6951E8042F8DE17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8053BE9A3CE125384B2B7773 /* MYO.storekit */ = {isa = PBXFileReference; path = MYO.storekit; sourceTree = "<group>"; };
 		8251B627C5781604E47176FE /* CoachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachView.swift; sourceTree = "<group>"; };
 		866D68F5318A64E2DD9F3942 /* AppleTokenRevoker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleTokenRevoker.swift; sourceTree = "<group>"; };
 		8932D2CF267BB36314E83C02 /* IronBoi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IronBoi.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -292,6 +296,7 @@
 		E2AFA564B12B423FC0836691 /* AppModel+WorkoutWeight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+WorkoutWeight.swift"; sourceTree = "<group>"; };
 		EDC6CE12E7E58F297DFC0194 /* SetupCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupCard.swift; sourceTree = "<group>"; };
 		EF82FC6D6FEC44A6DBE3C92F /* OrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbView.swift; sourceTree = "<group>"; };
+		F202557353C1A1FE48D9855F /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		F433BDABFADDC8C6D06785F7 /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
 		F6A47FA7EDB3DBFD24E70FCB /* VoiceCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCache.swift; sourceTree = "<group>"; };
 		F763B4CD6329C59A7EB310E4 /* AppCheckProviderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCheckProviderFactory.swift; sourceTree = "<group>"; };
@@ -335,6 +340,7 @@
 		19CFD00FAA0244356AEB5FAB /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				93406CFF7B68414C24840E89 /* Billing */,
 				78A34F132C3B3631FBD2E56C /* Coach */,
 				E54C72839FA7F4784F37A70F /* Onboarding */,
 				2806FA6DB7CE8551C8BB36F3 /* Profile */,
@@ -421,6 +427,7 @@
 				E2AFA564B12B423FC0836691 /* AppModel+WorkoutWeight.swift */,
 				7701CCF07727848BE39DE49A /* AudioHub.swift */,
 				3C7F1799E938E4E69AE07126 /* BackupVoicePolicy.swift */,
+				24BF9313AF8C037C87B45F8A /* BillingStore.swift */,
 				7475AB77513A49C9F500062D /* CoachContext.swift */,
 				040387C0316794F5C15D9648 /* CoachMix.swift */,
 				FE421758EDDAA0A1C46B3AFC /* CoachVoice.swift */,
@@ -494,6 +501,14 @@
 			path = Orb;
 			sourceTree = "<group>";
 		};
+		93406CFF7B68414C24840E89 /* Billing */ = {
+			isa = PBXGroup;
+			children = (
+				F202557353C1A1FE48D9855F /* PaywallView.swift */,
+			);
+			path = Billing;
+			sourceTree = "<group>";
+		};
 		9829792B2D2F2BC92F5615E7 /* MYOShared */ = {
 			isa = PBXGroup;
 			children = (
@@ -517,6 +532,7 @@
 		B7425B7D04DF34D0B24A2A10 = {
 			isa = PBXGroup;
 			children = (
+				8053BE9A3CE125384B2B7773 /* MYO.storekit */,
 				329346F30DA766EAE94903E2 /* IronBoi */,
 				2A8B0CD30537FE7CAA28853A /* IronBoiTests */,
 				9829792B2D2F2BC92F5615E7 /* MYOShared */,
@@ -785,6 +801,7 @@
 				4E928C3BF29B14439260571F /* Atmosphere.metal in Sources */,
 				8C5D909199B021D18EB0BF09 /* AudioHub.swift in Sources */,
 				FC6AA95160F04C8775DA9076 /* BackupVoicePolicy.swift in Sources */,
+				5E2CD7FA748AE18B8FF71A5C /* BillingStore.swift in Sources */,
 				526DA344085E2FB0CF1E223A /* CoachContext.swift in Sources */,
 				7B3F736E2324263E075A613B /* CoachMessage.swift in Sources */,
 				E2611A41CD0A45F47F8F3234 /* CoachMix.swift in Sources */,
@@ -828,6 +845,7 @@
 				6059BCCBAB9ECCB125267B5A /* OrbPhysics.swift in Sources */,
 				6A4164630BA54C06E707A4CB /* OrbView.swift in Sources */,
 				1F427C3553FD7EDA6A281A8A /* PaperBackground.swift in Sources */,
+				3E3EE289E7B1CB89A48999BA /* PaywallView.swift in Sources */,
 				A5B3271FB2AC4DB7A70C95F0 /* PhoneWorkoutSession.swift in Sources */,
 				DDE287948E75C936D7F8D05A /* PlanReviewCard.swift in Sources */,
 				22E2419B0E6B57D846EEF87C /* PreferencesView.swift in Sources */,

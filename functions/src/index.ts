@@ -93,6 +93,14 @@ import {
 import { ApplyExerciseBaselinesRequest } from "./workouts/exerciseBaselines.js";
 import { GetSessionAlternativesRequest, getSessionAlternatives } from "./workouts/sessionAlternatives.js";
 import { applyExerciseBaselines } from "./workouts/rebaseline.js";
+import { appStoreVerifier } from "./billing/appStoreVerifier.js";
+import {
+  SyncAppStoreTransactionsRequest,
+  deleteBillingRecords,
+  loadEntitlement,
+  requireEntitlement,
+  syncAppStoreTransactions,
+} from "./billing/entitlement.js";
 import { writeRegeneratedPlanAndProgram } from "./workouts/program.js";
 import { rolloverTrainingPrograms } from "./workouts/rollover.js";
 import { safeLogger } from "./logging/safeLogger.js";
@@ -380,6 +388,19 @@ export const deleteAccount = onCall(
     // Recursive delete of all user-scoped data.
     await deleteDocumentTree(db.doc(userRoot(userId)));
 
+    // The billing record (free-week start, subscription status) lives
+    // outside users/{uid}; it goes too. The App Store subscription itself
+    // is Apple's and is cancelled in the user's Apple account.
+    try {
+      await deleteBillingRecords(db, userId);
+    } catch (error) {
+      safeLogger.warn("Billing record cleanup failed", {
+        event: "billing_cleanup_failed",
+        userId,
+        errorDetail: error instanceof Error ? error.message.slice(0, 200) : "unknown_error",
+      });
+    }
+
     // Finally, revoke refresh tokens so any active client sessions
     // can't continue making authenticated calls, then remove the sign-in
     // record itself (Apple user identifier, email, name). Apple guideline
@@ -393,6 +414,28 @@ export const deleteAccount = onCall(
     }
 
     return { ok: true, userId, deletedAt: now };
+  },
+);
+
+// Subscription state for the app: the free week, then the App Store
+// subscription (billing/entitlement.ts). The phone reads this at sign-in and
+// shows the paywall when it says "expired" and `enforced` is on.
+export const getEntitlementCallable = onCall(CALLABLE_OPTS, async (request) => {
+  const userId = requireUserId(request.auth);
+  return { ok: true as const, entitlement: await loadEntitlement(db, userId) };
+});
+
+// The phone's current App Store entitlements (StoreKit 2 signed
+// transactions), sent after a purchase, a restore and at launch. Each is
+// verified against Apple's signature before it counts.
+let cachedAppStoreVerifier: ReturnType<typeof appStoreVerifier> | undefined;
+export const syncAppStoreTransactionsCallable = onCall(
+  { ...CALLABLE_OPTS, timeoutSeconds: 30 },
+  async (request) => {
+    const userId = requireUserId(request.auth);
+    const parsed = SyncAppStoreTransactionsRequest.parse(request.data ?? {});
+    cachedAppStoreVerifier ??= appStoreVerifier();
+    return { ok: true as const, entitlement: await syncAppStoreTransactions(db, userId, parsed, cachedAppStoreVerifier) };
   },
 );
 
@@ -608,6 +651,7 @@ export const startLiveCoachSession = onCall(
     if (!liveAllowedForSignInProvider(signInProvider)) {
       throw new HttpsError("permission-denied", "live_voice_requires_sign_in");
     }
+    await requireEntitlement(db, userId);
     const parsed = parseCallablePayload(StartLiveCoachSessionRequest, request.data ?? {}, "startLiveCoachSession");
     // The phone's pick (Preferences → Voice engine), else the operator's
     // default (IRONBOI_LIVE_PROVIDER). An OpenAI client secret doesn't lock
@@ -744,6 +788,7 @@ export const synthesizeSpeechCallable = onCall(
     if (!ttsAllowedForSignInProvider(signInProvider)) {
       throw new HttpsError("permission-denied", "tts_requires_sign_in");
     }
+    await requireEntitlement(db, userId);
     const parsed = parseCallablePayload(SynthesizeSpeechRequest, request.data, "synthesizeSpeech");
     const cap = await checkDailyTtsCap(db, userId, parsed.text.length);
     if (!cap.allowed) {
@@ -1101,6 +1146,7 @@ export const createCoachSession = onCall(
 export const sendCoachMessage = onCall(CALLABLE_OPTS, async (request) => {
   const userId = requireUserId(request.auth);
   logAppCheckPresence("sendCoachMessage", request.app !== undefined, userId);
+  await requireEntitlement(db, userId);
   const parsed = parseCallablePayload(IosCoachMessageRequest, request.data, "sendCoachMessage");
   return handleSendCoachMessage(db, userId, parsed);
 });
@@ -1113,6 +1159,7 @@ export const sendOnboardingAnswer = onCall(
   { ...CALLABLE_OPTS, secrets: [geminiApiKey, openRouterApiKey] },
   async (request) => {
     const userId = requireUserId(request.auth);
+    await requireEntitlement(db, userId);
     const parsed = parseCallablePayload(OnboardingAnswerRequest, request.data, "sendOnboardingAnswer");
     // Free answers are read by the coach's model for everything they say.
     const understand = modelUnderstander(selectCoachModelProvider({
