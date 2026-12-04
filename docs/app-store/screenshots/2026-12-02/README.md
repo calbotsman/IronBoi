@@ -1,5 +1,8 @@
 # MYO App Store screenshots, 2026-12-02
 
+Gate: Zara (studio art director) passed the set on 2026-12-03 after one
+revision round (frames 1, 2, 5 and 6 recaptured, 5 and 6 reworded).
+
 Six designed iPhone 6.9" frames (`frames/`, 1320 × 2868), three Apple Watch
 captures (`raw/watch/`, 416 × 496, Series 11 46mm) and the raw iPhone captures
 they are built from (`raw/iphone/`). Every screen is a real state of the
@@ -51,7 +54,7 @@ stays silent the whole time (captions mode).
 | 1, 2 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_HR_SIM=calm MYO_START_DAY=Wed MYO_FAKE_SPEECH="<22 × ~> bump it to 195 \| ~ ~ one ~ two ~ three"` (needs mic and speech permission granted on the simulator) |
 | 3 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_DEMO_PROPOSAL=1` |
 | 4 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_SCREEN=memory` |
-| 5 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_HR_SIM=follow MYO_START_DAY=Wed` and count a set; "Recovered" shows about 90 s into the rest |
+| 5 | As frames 1 and 2 but `MYO_HR_SIM=follow` and the second utterance `~ ~ ~ ~ ~ ~ one ~ two ~ three ~ four ~ five ~ done`; "Recovered" shows about 45 s into the rest |
 | 6 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_HR_SIM=calm MYO_START_DAY=Wed MYO_SCREEN=sound MYO_SCREEN_AFTER=70` |
 | Watch | `MYO_WATCH_DEMO=lift` or `=rest`, `MYO_WATCH_PAGE=2` for the coach page; capture within 10 s of launch |
 
