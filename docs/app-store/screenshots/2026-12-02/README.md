@@ -51,7 +51,7 @@ stays silent the whole time (captions mode).
 
 | Frame | Environment |
 |---|---|
-| 1, 2 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_HR_SIM=calm MYO_START_DAY=Wed MYO_FAKE_SPEECH="<22 × ~> bump it to 195 \| ~ ~ one ~ two ~ three"` (needs mic and speech permission granted on the simulator) |
+| 1, 2 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_HR_SIM=calm MYO_START_DAY=Wed MYO_FAKE_SPEECH="<22 × ~> bump it to 195 \| ~ ~ ~ ~ ~ ~ one ~ two ~ three ~ four"` (needs mic and speech permission granted on the simulator) |
 | 3 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_DEMO_PROPOSAL=1` |
 | 4 | `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_SCREEN=memory` |
 | 5 | As frames 1 and 2 but `MYO_HR_SIM=follow` and the second utterance `~ ~ ~ ~ ~ ~ one ~ two ~ three ~ four ~ five ~ done`; "Recovered" shows about 45 s into the rest |
