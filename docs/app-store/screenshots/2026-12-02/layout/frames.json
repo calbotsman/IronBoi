@@ -1,0 +1,54 @@
+{
+  "width": 1320,
+  "height": 2868,
+  "frames": [
+    {
+      "id": "01-voice",
+      "label": "01 · Voice",
+      "headline": "Count out loud.\nCoach keeps count.",
+      "support": "A strength coach you talk to, mid-set.",
+      "capture": "raw/iphone/01-counting.png",
+      "foot": 220
+    },
+    {
+      "id": "02-adjusts",
+      "label": "02 · Adjusts",
+      "headline": "Change the weight\nby saying it.",
+      "support": "“Bump it to 195.” Set, and said back.",
+      "capture": "raw/iphone/02-weight-change.png",
+      "foot": 220
+    },
+    {
+      "id": "03-reasons",
+      "label": "03 · Your plan",
+      "headline": "Every change comes\nwith a reason.",
+      "support": "Sore shoulder? It swaps the press and says why.",
+      "capture": "raw/iphone/03-plan-change.png",
+      "foot": 220
+    },
+    {
+      "id": "04-memory",
+      "label": "04 · Memory",
+      "headline": "See what\nit remembers.",
+      "support": "Remove anything. Its guesses wait for your OK.",
+      "capture": "raw/iphone/04-memory.png",
+      "foot": 220
+    },
+    {
+      "id": "05-heart-rate",
+      "label": "05 · Apple Watch",
+      "headline": "Know when\nyou've recovered.",
+      "support": "Live heart rate from Apple Watch, between sets.",
+      "capture": "raw/iphone/05-rest-recovered.png",
+      "foot": 220
+    },
+    {
+      "id": "06-music",
+      "label": "06 · Music",
+      "headline": "Your music,\nnever lowered.",
+      "support": "Captions mode: Coach answers on screen.",
+      "capture": "raw/iphone/06-sound-captions.png",
+      "foot": 220
+    }
+  ]
+}

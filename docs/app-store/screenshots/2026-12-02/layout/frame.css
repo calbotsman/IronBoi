@@ -1,0 +1,50 @@
+/* MYO App Store frame. 1320 x 2868 (iPhone 6.9"). Paper, ink, mono labels.
+   Amber appears only inside the capture. */
+:root {
+  --paper: #FCF4E8;
+  --raised: #F7ECDA;
+  --ink: #1A1410;
+  --ink-2: rgba(26, 20, 16, 0.62);
+  --label: #9C3D2A;
+  --margin: 104px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1320px; height: 2868px; overflow: hidden; }
+body {
+  background:
+    radial-gradient(1200px 900px at 50% 62%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, var(--paper) 0%, var(--paper) 45%, var(--raised) 100%);
+  color: var(--ink);
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+.head {
+  position: absolute; left: var(--margin); right: var(--margin); top: 170px;
+  display: flex; flex-direction: column; gap: 30px;
+}
+.label {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 40px; font-weight: 500; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--label);
+}
+.headline {
+  font-size: 118px; line-height: 1.02; font-weight: 600; letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.support {
+  font-size: 50px; line-height: 1.2; font-weight: 400; letter-spacing: -0.008em;
+  color: var(--ink-2);
+}
+.device {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  top: var(--device-top, 820px); width: var(--device-width, 1112px);
+  border-radius: 172px; padding: 20px; background: var(--ink);
+  box-shadow: 0 60px 120px -30px rgba(26, 20, 16, 0.38), 0 0 0 2px rgba(26, 20, 16, 0.9);
+}
+.device img { display: block; width: 100%; border-radius: 152px; }
+/* Paper rises over the bottom edge so the device leaves the frame softly. */
+.foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--foot, 0px);
+  background: linear-gradient(180deg, rgba(247, 236, 218, 0) 0%, var(--raised) 85%);
+}
