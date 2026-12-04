@@ -57,7 +57,7 @@ struct AppRootView: View {
     /// The free week is over and nothing's been bought (BillingStore).
     private var needsSubscription: Bool {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["MYO_PAYWALL_PREVIEW"] == "1" { return appModel.user != nil }
+        if ProcessInfo.processInfo.environment["MYO_PAYWALL_PREVIEW"] == "1" { return appModel.hasSession }
         #endif
         // Never in the middle of a workout: logging stays open, and the
         // paywall waits until the session is finished or put away.

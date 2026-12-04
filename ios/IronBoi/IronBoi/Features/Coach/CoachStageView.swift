@@ -463,6 +463,9 @@ struct CoachStageView: View {
         }
         .onAppear {
             keepAwake()
+            #if DEBUG
+            startScreenshotFixture()
+            #endif
             voiceInput.onPause = { text in
                 if voice.isSpeaking {
                     if conversationActive { voiceInput.listen() }
@@ -3317,6 +3320,33 @@ struct CoachStageView: View {
 
     /// The plan card drops down into the minimized live bar; the coach keeps
     /// its place and can keep talking.
+    #if DEBUG
+    /// Simulator captures for the App Store set (taps can't be scripted):
+    /// with the preview session,
+    ///   MYO_START_DAY=Wed   presses Start on that day's session, so the
+    ///                       mic opens hands-free as it does from the button
+    ///   MYO_SCREEN=sound    then opens the speaker button's Sound sheet
+    ///                       (after MYO_SCREEN_AFTER seconds, default 2.5)
+    ///   MYO_SCREEN=memory|history  opens You on that screen
+    private func startScreenshotFixture() {
+        let env = ProcessInfo.processInfo.environment
+        guard appModel.isPreviewSession else { return }
+        if env["MYO_SCREEN"] == "memory" || env["MYO_SCREEN"] == "history" {
+            appModel.showProfile = true
+        }
+        guard let day = env["MYO_START_DAY"], appModel.activeWorkout == nil else { return }
+        Task {
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            beginWorkout(dayKey: day, micAsked: true)
+            guard env["MYO_SCREEN"] == "sound" else { return }
+            // MYO_SCREEN_AFTER=70: wait that many seconds (past the warm-up).
+            let wait = env["MYO_SCREEN_AFTER"].flatMap(Double.init) ?? 2.5
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            showSound = true
+        }
+    }
+    #endif
+
     /// `dayKey`: a different day's session to do today (skipping a rest
     /// day); nil for today's own.
     private func beginWorkout(dayKey: String? = nil, micAsked: Bool = false) {
