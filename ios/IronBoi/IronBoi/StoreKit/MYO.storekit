@@ -1,0 +1,94 @@
+{
+  "identifier" : "6B1D7A52",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21566001",
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "MYO Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "MYO Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6776830001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Your voice coach, plan and memory, all year.",
+              "displayName" : "MYO Pro Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.thecombinationrule.ironboi.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "MYO Pro Yearly",
+          "subscriptionGroupID" : "21566001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6776830002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Your voice coach, plan and memory, month to month.",
+              "displayName" : "MYO Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.thecombinationrule.ironboi.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "MYO Pro Monthly",
+          "subscriptionGroupID" : "21566001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

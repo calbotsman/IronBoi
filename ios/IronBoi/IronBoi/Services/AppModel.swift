@@ -187,6 +187,8 @@ final class AppModel: NSObject, ObservableObject {
     @Published var selectedTab: AppTab = .coach
     /// The You screen, opened from the profile icon in each tab's corner.
     @Published var showProfile = false
+    /// The MYO Pro paywall (Features/Paywall/PaywallView.swift).
+    @Published var showPaywall = false
     @Published var errorMessage: String?
 
     private let sessionId = "general"
@@ -1060,6 +1062,12 @@ final class AppModel: NSObject, ObservableObject {
 
     func startWorkout(dayKey: String) async {
         guard !isWorkoutBusy else { return }
+        // Workouts need MYO Pro or the free week. Callers check activeWorkout
+        // afterwards, so returning without one is a clean "didn't start".
+        guard await SubscriptionStore.shared.canStartWorkout() else {
+            showPaywall = true
+            return
+        }
         isWorkoutBusy = true
         defer { isWorkoutBusy = false }
         // A new workout: no rest running, no heart readings from the last one,

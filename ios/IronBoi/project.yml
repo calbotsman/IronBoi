@@ -9,8 +9,8 @@ options:
 # scripts/ios-bump-build.sh edits this line.
 settings:
   base:
-    MARKETING_VERSION: 1.0.0
-    CURRENT_PROJECT_VERSION: 76
+    MARKETING_VERSION: 1.1.0
+    CURRENT_PROJECT_VERSION: 77
 packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk.git
@@ -23,6 +23,8 @@ targets:
       - path: IronBoi
         excludes:
           - GoogleService-Info.plist
+          # Local StoreKit testing only (scheme + IronBoiStoreTests); never shipped.
+          - StoreKit/**
       # The lock-screen rest countdown's data, shared with the widget.
       - path: RestWidget/RestActivityAttributes.swift
       # Written by the prebuild script below and gitignored, so a fresh
@@ -184,6 +186,10 @@ targets:
           INFOPLIST_KEY_IronBoiCallableBaseURL: https://us-central1-ironboi-prod.cloudfunctions.net
     scheme:
       testTargets: []
+      # MYO Pro from a local StoreKit file when run from Xcode: no App Store
+      # Connect products needed (MYO.storekit; Debug → StoreKit → Manage
+      # Transactions to expire or refund).
+      storeKitConfiguration: IronBoi/StoreKit/MYO.storekit
       environmentVariables:
         # Pin the App Check debug token so it survives reinstalls and
         # simulator resets. Register this ONE token in Firebase Console →
@@ -310,6 +316,24 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: 5.10
 
+  # MYO Pro's purchase flow against MYO.storekit (SKTestSession), hosted in
+  # the app. Run the "IronBoiStoreTests" scheme; no dialogs, no App Store.
+  IronBoiStoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: IronBoiStoreTests
+      - path: IronBoi/StoreKit/MYO.storekit
+        buildPhase: resources
+    dependencies:
+      - target: IronBoi
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.10
+        DEVELOPMENT_TEAM: SGQ2WLB6M9
+        CODE_SIGN_STYLE: Automatic
+
 # A second scheme for tuning the blob's physics in the simulator: no backend,
 # no mic, the stunt reel on loop and the live tuner (DEBUG only). Pick
 # "IronBoi Reel" in Xcode and Run; see docs/design/orb-physics-tuning.md.
@@ -343,6 +367,21 @@ schemes:
     test:
       targets:
         - IronBoiTests
+  IronBoiStoreTests:
+    build:
+      targets:
+        IronBoiStoreTests: all
+    test:
+      targets:
+        - IronBoiStoreTests
+      environmentVariables:
+        # The host app stays quiet: no mic, the local preview, no backend.
+        - variable: MYO_NO_MIC
+          value: "1"
+          isEnabled: true
+        - variable: MYO_PREVIEW
+          value: "1"
+          isEnabled: true
   # The workout screen's atmosphere without a Watch: the preview straight
   # into a workout, a pretend heart rate rising and falling (DEBUG only;
   # MYO_HR_SIM=calm|pumped|follow|wave, see HeartRateSimulator.swift).

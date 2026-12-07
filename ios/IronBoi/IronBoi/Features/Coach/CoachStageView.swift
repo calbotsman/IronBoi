@@ -3279,6 +3279,13 @@ struct CoachStageView: View {
             return
         }
         welcomeCard = nil
+        // Free week over, no MYO Pro: the paywall, before the rest-day or
+        // mic questions (AppModel.startWorkout holds the real gate).
+        let store = SubscriptionStore.shared
+        if store.entitlementChecked, !store.canTrain {
+            appModel.showPaywall = true
+            return
+        }
         // A rest day asks first.
         if dayKey == nil, appModel.isRestDay, !appModel.activeWorkoutHasProgress {
             askSkipRestDay(spoken: false)
