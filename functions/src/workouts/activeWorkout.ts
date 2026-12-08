@@ -28,7 +28,7 @@ import {
 } from "../journey/recap.js";
 import { writeGeneralCoachMessage } from "../journey/messages.js";
 import { safeLogger } from "../logging/safeLogger.js";
-import { isTimedExercise, normalizeExerciseKey } from "./exerciseCatalog.js";
+import { intervalFor, isTimedExercise, normalizeExerciseKey } from "./exerciseCatalog.js";
 import {
   baselineDocFor,
   baselineRefFor,
@@ -36,7 +36,14 @@ import {
   loadBaselines,
   resolvePrescribedWeight,
 } from "./exerciseBaselines.js";
-import { ambiguousLifts, applySessionProgression, type SessionUp } from "./sessionProgression.js";
+import {
+  ambiguousLifts,
+  applySessionProgression,
+  plannedRepsFromSnapshot,
+  plannedRepsOf,
+  type RepChange,
+  type SessionUp,
+} from "./sessionProgression.js";
 import { buildTrainingRecap } from "../progress/trainingHistory.js";
 import { logTrainingHistoryFailure, writeTrainingHistory } from "../progress/trainingHistoryStore.js";
 import type { TrainingRecap } from "../contracts/coach-agent.js";
@@ -129,16 +136,20 @@ export async function startWorkoutSession(
     updatedAt: now,
     exercises: dayPlan.exercises.map((exercise, exerciseIndex) => {
       const targetWeight = resolvePrescribedWeight(exercise, baselines, sessionDate);
+      // "20s on/10s off": a round is its 20 seconds, whatever the plan's
+      // reps say (older plans store these as sets of 1), so a round tapped
+      // done is logged as 20 s, not 1.
+      const targetReps = intervalFor(exercise.name)?.workSec ?? exercise.reps;
       return {
         exerciseIndex,
         name: exercise.name,
         targetSets: exercise.sets,
-        targetReps: exercise.reps,
+        targetReps,
         targetWeight,
         completedSets: Array.from({ length: exercise.sets }, (_, setIndex) => ({
           setIndex,
           completed: false,
-          reps: exercise.reps,
+          reps: targetReps,
           weight: targetWeight,
         })),
         exerciseDone: false,
@@ -166,6 +177,15 @@ export async function startWorkoutSession(
     }),
     db.doc(workoutSessionPath(userId, sessionId)).set({
       ...activeWorkout,
+      // What the plan asked for when the session began (server-only; the
+      // session doc isn't client-writable). Finish compares against THIS,
+      // not the plan as it reads later: the plan can change mid-workout,
+      // and a retried finish must see the same picture. `fromOverride`: a
+      // dated override was served, so its numbers aren't the plan's.
+      planSnapshot: {
+        fromOverride,
+        reps: Object.fromEntries(plannedRepsOf(dayPlan.exercises)),
+      },
       serverUpdatedAt: FieldValue.serverTimestamp(),
     }),
   ]);
@@ -329,15 +349,24 @@ export async function finishWorkoutSession(
   // Double progression: every rep hit at the prescribed weight → next
   // session one step up, written with its reason. Best effort: the workout
   // is saved; a failure here costs the step, never the finish.
+  // Reps count too: a target you changed stays changed, and a lift you came
+  // up well short on starts one step lighter (sessionProgression.ts).
   let ups: SessionUp[] = [];
+  let downs: SessionUp[] = [];
+  let repChanges: RepChange[] = [];
+  let repSuggestions: RepChange[] = [];
   try {
-    ups = await applySessionProgression(db, userId, {
+    ({ ups, downs, repChanges, repSuggestions } = await applySessionProgression(db, userId, {
       sessionId: request.sessionId,
       date: sessionDate,
+      // A session switched for something else isn't the plan's day; one
+      // served from a dated override, or started before snapshots existed,
+      // has no plan numbers to compare with.
+      ...(request.replacedWith ? {} : { plannedReps: plannedRepsFromSnapshot(sessionSnap.get("planSnapshot")) }),
       exercises: completedExercises,
       changedInWorkout,
       now: new Date().toISOString(),
-    });
+    }));
   } catch (error) {
     safeLogger.warn("Session progression failed", {
       event: "session_progression_failed",
@@ -347,16 +376,21 @@ export async function finishWorkoutSession(
   }
   // A lift that just stepped up already has its new anchor; offering
   // "update to the weight you lifted" would pull it back down a step.
-  const stepped = new Set(ups.map((up) => up.exerciseKey));
+  const stepped = new Set([...ups, ...downs].map((up) => up.exerciseKey));
   const baselineSuggestions = changedInWorkout.filter((suggestion) => !stepped.has(normalizeExerciseKey(suggestion.exerciseName)));
 
   const recap = await recapFinishedWorkout(db, userId, request, completedExercises, startedAt, priorLogs);
-  const trainingRecap = await trainingRecapFor(db, userId, request.sessionId, sessionDate, ups);
+  const trainingRecap = await trainingRecapFor(db, userId, request.sessionId, sessionDate, [...ups, ...downs], repChanges);
 
   return {
     activeWorkout: completedSession,
     workoutLog: log,
     baselineSuggestions,
+    // "You stopped at 10 each set: make 10 your number?" Proposed only;
+    // applyRepTargets commits the ones the user keeps.
+    repSuggestions: repSuggestions.map((suggestion) => ({
+      exerciseName: suggestion.exerciseName, fromReps: suggestion.fromReps, toReps: suggestion.toReps,
+    })),
     recap,
     ...(trainingRecap ? { trainingRecap } : {}),
   };
@@ -373,6 +407,7 @@ async function trainingRecapFor(
   sessionId: string,
   today: string,
   ups: SessionUp[],
+  repChanges: RepChange[] = [],
 ): Promise<TrainingRecap | undefined> {
   try {
     const { history, sessions } = await writeTrainingHistory(db, userId, today);
@@ -380,6 +415,7 @@ async function trainingRecapFor(
       sessionId,
       sessions,
       nextWeights: ups.map((up) => ({ exerciseName: up.exerciseName.slice(0, 80), fromLb: up.fromLb, toLb: up.toLb, reason: up.reason })),
+      nextReps: repChanges.map((change) => ({ exerciseName: change.exerciseName.slice(0, 80), fromReps: change.fromReps, toReps: change.toReps })),
       streakWeeks: history.streak.currentWeeks,
     });
   } catch (error) {

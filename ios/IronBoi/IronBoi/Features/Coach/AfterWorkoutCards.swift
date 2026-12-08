@@ -86,6 +86,10 @@ struct TrainingRecapCard: View {
             lines.append(Line(id: "next-\(next.id)", icon: delta < 0 ? "arrow.down" : "arrow.up",
                               text: "Next time: \(next.exerciseName) \(WeightLoad.number(next.toLb)) lb\(change)"))
         }
+        for next in recap.nextReps.prefix(3) {
+            lines.append(Line(id: "reps-\(next.id)", icon: "repeat",
+                              text: "Next time: \(next.exerciseName) \(next.toReps) reps, not \(next.fromReps)"))
+        }
         if recap.streakWeeks > 0 {
             lines.append(Line(id: "streak", icon: "flame.fill",
                               text: recap.streakWeeks == 1 ? "1-week streak" : "\(recap.streakWeeks)-week streak"))

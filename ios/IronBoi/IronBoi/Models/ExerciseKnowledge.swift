@@ -24,13 +24,33 @@ struct ExerciseKnowledge: Equatable {
     /// How long one timed set lasts, in seconds: a hold tops out at ten
     /// minutes, cardio at three hours.
     static func seconds(_ exerciseName: String, target: Int) -> Int {
+        // "20s on/10s off": the round is the 20, whatever the plan's reps say
+        // (older plans store these as sets of 1).
+        if let interval = interval(exerciseName) { return interval.work }
         if legacyMinutes.contains(exerciseName), target <= 90 { return max(1, target) * 60 }
         return max(5, min(target, isCardio(exerciseName) ? 3 * 3600 : 600))
+    }
+
+    /// Interval work named by its clock: "HIIT Sprints (20s on/10s off)",
+    /// "Bike 30 on 30 off", "Tabata 20 sec on, 10 sec off". Each set is one
+    /// round: `work` seconds on the clock, then `rest` seconds, back to back.
+    /// Same pattern as the server's INTERVAL_PATTERN (exerciseCatalog.ts).
+    static let intervalPattern = #"(\d{1,3})\s*(?:s|secs?|seconds?)?\s*on\s*[/,;·-]?\s*(\d{1,3})\s*(?:s|secs?|seconds?)?\s*off\b"#
+
+    static func interval(_ exerciseName: String) -> (work: Int, rest: Int)? {
+        guard let regex = try? NSRegularExpression(pattern: intervalPattern, options: .caseInsensitive),
+              let match = regex.firstMatch(in: exerciseName, range: NSRange(exerciseName.startIndex..., in: exerciseName)),
+              let workRange = Range(match.range(at: 1), in: exerciseName),
+              let restRange = Range(match.range(at: 2), in: exerciseName),
+              let work = Int(exerciseName[workRange]), let rest = Int(exerciseName[restRange]),
+              (5...600).contains(work), (3...600).contains(rest) else { return nil }
+        return (work, rest)
     }
 
     /// A hold, a carry or a cardio block: "Plank", "Weighted Plank", "Farmer
     /// Carry", "Indoor Cycling".
     static func isTimed(_ exerciseName: String) -> Bool {
+        if interval(exerciseName) != nil { return true }
         if timed.contains(exerciseName) || isCardio(exerciseName) || legacyMinutes.contains(exerciseName) { return true }
         let lower = exerciseName.lowercased()
         return timed.contains { lower.contains($0.lowercased()) }
