@@ -96,21 +96,68 @@ final class SetCountTests: XCTestCase {
         XCTAssertEqual(set.repsToLog, 2)
     }
 
-    func testEachSideSwitchesAtTargetAndLogsTheWeakerSide() {
+    func testEachSideKeepsCountingPastTargetOnTheFirstSide() {
+        // 2026-12-08, KB single-arm row, target 8: "…eight, nine, ten, eleven"
+        // on the left. It used to switch at 8 and lose the rest.
         var set = SetCount(exercise: 0, target: 8, eachSide: true)
-        XCTAssertEqual(counted(&set, to: 8, gap: 2).last, .switchSides)
-        XCTAssertEqual(set.firstSide, 8)
-        XCTAssertEqual(set.count, 0)
-        XCTAssertEqual(set.quietWindow, SetCount.quietBetweenSides)
-        // The other side reaching the target doesn't switch again.
-        XCTAssertEqual(counted(&set, to: 8, gap: 2, startingAt: 30).last, .reachedTarget)
-        _ = set.advance(to: 9, at: start.addingTimeInterval(50))
+        XCTAssertEqual(counted(&set, to: 8, gap: 2).last, .reachedTarget)
+        XCTAssertNil(set.firstSide)
+        XCTAssertEqual(counted(&set, to: 11, gap: 2, from: 9, startingAt: 16).last, .rep)
+        XCTAssertEqual(set.count, 11)
+        XCTAssertTrue(set.mayStartOtherSide)
+    }
+
+    func testFreshCountAfterAPauseIsTheOtherSide() {
+        var set = SetCount(exercise: 0, target: 8, eachSide: true)
+        _ = counted(&set, to: 9, gap: 2)
+        // "One, two" five seconds later: the right side.
+        XCTAssertTrue(set.startOtherSide(fresh: 2, at: start.addingTimeInterval(16 + 5)))
+        XCTAssertEqual(set.firstSide, 9)
+        XCTAssertEqual(set.count, 2)
+        _ = counted(&set, to: 8, gap: 2, from: 3, startingAt: 23)
         XCTAssertEqual(set.repsToLog, 8)
+        XCTAssertEqual(set.sidesToLog?.left, 9)
+        XCTAssertEqual(set.sidesToLog?.right, 8)
+        // Only once: the second side doesn't switch again.
+        XCTAssertFalse(set.startOtherSide(fresh: 2, at: start.addingTimeInterval(60)))
+    }
+
+    func testShortFirstSideStillSwitches() {
+        // Single-arm DB row, target 12: 7 on the left, then "one, two".
+        var set = SetCount(exercise: 0, target: 12, eachSide: true)
+        _ = counted(&set, to: 7, gap: 2)
+        XCTAssertTrue(set.startOtherSide(fresh: 2, at: start.addingTimeInterval(12 + 6)))
+        XCTAssertEqual(set.firstSide, 7)
+    }
+
+    func testNoSwitchWithoutAPauseOrOnAStrayOne() {
+        var set = SetCount(exercise: 0, target: 8, eachSide: true)
+        _ = counted(&set, to: 8, gap: 2)
+        // Mid-rep, no pause: not a switch.
+        XCTAssertFalse(set.startOtherSide(fresh: 2, at: start.addingTimeInterval(14 + 1)))
+        // "One more": a single number never switches.
+        XCTAssertFalse(set.startOtherSide(fresh: 1, at: start.addingTimeInterval(30)))
+        // Two-sided lifts never switch.
+        var both = SetCount(exercise: 0, target: 8, eachSide: false)
+        _ = counted(&both, to: 8, gap: 2)
+        XCTAssertFalse(both.startOtherSide(fresh: 2, at: start.addingTimeInterval(30)))
+    }
+
+    func testFirstSideGoneQuietWaitsLongEnoughToSwitchHands() {
+        var set = SetCount(exercise: 0, target: 8, eachSide: true)
+        _ = counted(&set, to: 8, gap: 2)
+        XCTAssertTrue(set.switchSides(finished: nil))
+        XCTAssertEqual(set.quietWindow, SetCount.quietBetweenSides)
+        XCTAssertGreaterThanOrEqual(SetCount.quietBetweenSides, 75)
+        // Logs the weaker side once the other is counted.
+        _ = counted(&set, to: 7, gap: 2, startingAt: 70)
+        XCTAssertEqual(set.repsToLog, 7)
     }
 
     func testEachSideWithNoSecondSideLogsTheFirst() {
         var set = SetCount(exercise: 0, target: 8, eachSide: true)
         _ = counted(&set, to: 8, gap: 2)
+        XCTAssertTrue(set.switchSides(finished: nil))
         XCTAssertEqual(set.repsToLog, 8)
         // A stray "one" on the other side doesn't drag it down.
         _ = set.advance(to: 1, at: start.addingTimeInterval(40))
