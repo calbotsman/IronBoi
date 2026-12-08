@@ -72,7 +72,7 @@ describe("OpenRouterCoachProvider", () => {
     expect(url).not.toContain("fake-key");
 
     const body = JSON.parse(String(init.body));
-    expect(body.model).toBe("google/gemini-2.5-flash");
+    expect(body.model).toBe("google/gemini-3.8-flash");
     expect(body.messages[0]).toEqual({ role: "system", content: "system" });
     expect(body.messages[1]).toEqual({ role: "user", content: "hello" });
     // The privacy policy promises no training on chats.
