@@ -380,9 +380,9 @@ export class ModelBillingError extends Error {
 export class OpenRouterCoachProvider implements CoachModelProvider {
   provider = "openrouter" as const;
   // Deliberately a SEPARATE env var from IRONBOI_COACH_MODEL. Model ids are
-  // namespaced here ("google/gemini-2.5-flash"), and a bare Gemini name left
+  // namespaced here ("google/gemini-3.8-flash"), and a bare Gemini name left
   // over in the shared var would 400 every single turn.
-  model = process.env.IRONBOI_OPENROUTER_MODEL || "google/gemini-2.5-flash";
+  model = process.env.IRONBOI_OPENROUTER_MODEL || "google/gemini-3.8-flash";
 
   constructor(private readonly apiKey: string) {}
 
