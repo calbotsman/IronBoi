@@ -183,6 +183,12 @@ final class AppModel: NSObject, ObservableObject {
     // completed sets at those weights. Cleared when the card is dismissed.
     @Published var pendingBaselineSuggestions: [BaselineSuggestion] = []
     @Published private(set) var baselineSuggestionSessionId: String?
+    /// The free week or the subscription, as the backend sees it. Nil until
+    /// first read (and when it can't be read): nothing is blocked on nil.
+    @Published private(set) var entitlement: EntitlementModel?
+    /// Rep counts you settled on that weren't the plan's, to ask about after the workout.
+    @Published var pendingRepSuggestions: [RepSuggestion] = []
+    private var repSuggestionSessionId: String?
     @Published private(set) var isSwapBusy = false
     @Published var selectedTab: AppTab = .coach
     /// The You screen, opened from the profile icon in each tab's corner.
@@ -253,6 +259,7 @@ final class AppModel: NSObject, ObservableObject {
                 // listeners don't clear the seeded data back to empty.
                 if self.isPreviewSession { return }
                 #endif
+                if self.user?.uid != user?.uid { self.entitlement = nil }
                 self.user = user
                 self.listenForCoachMessages(userId: user?.uid)
                 self.listenForOnboardingState(userId: user?.uid)
@@ -288,6 +295,7 @@ final class AppModel: NSObject, ObservableObject {
     func signOut() {
         do {
             try Auth.auth().signOut()
+            AudioHub.deleteLog()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -372,8 +380,8 @@ final class AppModel: NSObject, ObservableObject {
     // Functions SDK. The SDK automatically attaches the App Check token
     // (Phase 3.2) and the Firebase Auth ID token. The backend tombstones
     // the account at deletedAccounts/{uid}, recursively wipes
-    // users/{uid}/**, then revokes refresh tokens so any other
-    // signed-in sessions can't keep making calls.
+    // users/{uid}/**, revokes refresh tokens so any other signed-in
+    // sessions can't keep making calls, then deletes the sign-in record.
     //
     // After backend success we signOut locally — that triggers the auth
     // state listener which clears all subscriptions + cached state.
@@ -399,6 +407,8 @@ final class AppModel: NSObject, ObservableObject {
         do {
             let callable = callableFunctions.httpsCallable("deleteAccount")
             _ = try await callable.call([:] as [String: Any])
+            if let uid = Auth.auth().currentUser?.uid { AIConsent.clear(for: uid) }
+            AudioHub.deleteLog()
             // Server wipe succeeded — locally drop the session. The auth
             // state listener attached in start() will fire user=nil and
             // tear down listeners + clear cached state.
@@ -415,6 +425,7 @@ final class AppModel: NSObject, ObservableObject {
 
         do {
             try await callCallable("resetMyData", data: [:])
+            AudioHub.deleteLog()
             if let userId = user?.uid { MemoryBriefCache.clear(userId: userId) }
             onboardingMessages = []
             messages = []
@@ -1764,6 +1775,9 @@ final class AppModel: NSObject, ObservableObject {
             let suggestions = response.baselineSuggestions ?? []
             pendingBaselineSuggestions = suggestions
             baselineSuggestionSessionId = suggestions.isEmpty ? nil : activeWorkout.sessionId
+            let repSuggestions = response.repSuggestions ?? []
+            pendingRepSuggestions = repSuggestions
+            repSuggestionSessionId = repSuggestions.isEmpty ? nil : activeWorkout.sessionId
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -1944,6 +1958,33 @@ final class AppModel: NSObject, ObservableObject {
         baselineSuggestionSessionId = nil
     }
 
+    /// Makes the rep counts the user kept on the finish card the plan's.
+    func applyRepSuggestions(_ suggestions: [RepSuggestion]) async {
+        guard !suggestions.isEmpty, let sessionId = repSuggestionSessionId else { return }
+        guard !isWorkoutBusy else { return }
+        isWorkoutBusy = true
+        defer { isWorkoutBusy = false }
+
+        do {
+            try await callCallable("applyRepTargetsCallable", data: [
+                    "sessionId": sessionId,
+                    "reps": suggestions.map { suggestion in
+                        ["exerciseName": suggestion.exerciseName, "reps": suggestion.toReps]
+                    },
+                ]
+            )
+            try await refreshCurrentWorkoutPlan()
+            dismissRepSuggestions()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func dismissRepSuggestions() {
+        pendingRepSuggestions = []
+        repSuggestionSessionId = nil
+    }
+
     /// The server's swap rejections are contract violations, not user errors —
     /// translate the two the user could plausibly hit into something readable
     /// instead of surfacing `exercise_swap_not_equivalent`.
@@ -1967,6 +2008,22 @@ final class AppModel: NSObject, ObservableObject {
         let _: EmptyFunctionResponse = try await callCallable(name, data: data)
     }
 
+    /// Reads what this account may use, handing the backend the phone's
+    /// App Store entitlements when it has any (BillingStore gathers them).
+    func refreshEntitlement(signedTransactions: [String]) async {
+        guard let uid = user?.uid else { return }
+        do {
+            let response: EntitlementResponse = signedTransactions.isEmpty
+                ? try await callCallable("getEntitlementCallable", data: [:], timeout: 20)
+                : try await callCallable("syncAppStoreTransactionsCallable",
+                                         data: ["signedTransactions": signedTransactions], timeout: 30)
+            guard user?.uid == uid else { return }
+            entitlement = response.entitlement
+        } catch {
+            // Offline, or a backend without billing yet: leave things as they are.
+        }
+    }
+
     private func callCallable<T: Decodable>(_ name: String, data: [String: Any], timeout: TimeInterval? = nil) async throws -> T {
         // Fail fast with a friendly message instead of an opaque
         // UNAUTHENTICATED from the backend. Also keeps `user` fresh.
@@ -1979,7 +2036,17 @@ final class AppModel: NSObject, ObservableObject {
         // this is the exact pattern deleteAccount has always used.
         let callable = callableFunctions.httpsCallable(name)
         if let timeout { callable.timeoutInterval = timeout }
-        let result = try await callable.call(data)
+        let result: HTTPSCallableResult
+        do {
+            result = try await callable.call(data)
+        } catch {
+            // The free week ran out while the app was open: re-read the
+            // entitlement so the paywall shows instead of a bare error.
+            if error.localizedDescription.contains("subscription_required") {
+                Task { await BillingStore.shared.refresh() }
+            }
+            throw error
+        }
 
         // Callables surface the function's return value as
         // `HTTPSCallableResult.data` (an `Any` of JSON-compatible values).
@@ -3321,8 +3388,8 @@ extension AppModel {
         let now = Date()
         return [
             MemoryFact(id: "pf1", category: "safety_note",
-                       content: "Tweaked my left shoulder last Tuesday, sore on overhead presses",
-                       source: "user_stated", state: "confirmed", happenedOn: "2026-06-16", until: nil,
+                       content: "Left shoulder is sore on overhead presses",
+                       source: "user_stated", state: "confirmed", happenedOn: nil, until: nil,
                        createdAt: now.addingTimeInterval(-86_400 * 4), expiresAt: nil),
             MemoryFact(id: "pf2", category: "equipment",
                        content: "Hotel gym with dumbbells only until the 30th",
