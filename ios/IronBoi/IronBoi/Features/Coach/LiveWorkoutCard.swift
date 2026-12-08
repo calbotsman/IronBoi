@@ -68,11 +68,14 @@ struct LiveWorkoutCard: View {
                         // The line you read from across the gym: the ledger
                         // size, not a caption, in secondary ink (tertiary
                         // was about 3.4:1 on cream).
+                        // Two lines when it has to: one line cut the
+                        // weight short ("185 lb…") on a narrow phone.
                         Text(nextSetLine(exercise))
                             .myoStyle(.numeric)
                             .foregroundStyle(MyoColor.Text.secondary.color)
-                            .lineLimit(1)
+                            .lineLimit(2)
                             .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.leading)
                     } else {
                         Text("All sets done")
                             .font(.body.weight(.semibold))
@@ -257,7 +260,9 @@ struct LiveWorkoutCard: View {
                     || WeightLoad.takesWeight(exercise.name) {
                     weightStepper(exercise)
                 } else {
-                    Text(ExerciseKnowledge.isCardio(exercise.name) ? "cardio" : "bodyweight")
+                    // Sprints on a clock aren't "bodyweight".
+                    Text(ExerciseKnowledge.isCardio(exercise.name) ? "cardio"
+                         : ExerciseKnowledge.interval(exercise.name) != nil ? "intervals" : "bodyweight")
                         .font(.system(.caption, design: .monospaced))
                         .foregroundStyle(MyoColor.Text.tertiary.color)
                 }
@@ -308,12 +313,16 @@ struct LiveWorkoutCard: View {
             Text(weight > 0 ? WeightLoad.label(weight, for: exercise.name) : "Set weight")
                 .font(.system(.footnote, design: .monospaced).weight(.semibold))
                 .foregroundStyle(weight > 0 ? MyoColor.Text.primary.color : MyoTheme.Colors.ochre)
-                .frame(minWidth: 54)
+                // Never cut short ("185 lb…"): shrinks a little first, and
+                // the exercise name beside it wraps to make room.
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(minWidth: 54)
             stepButton("plus", label: "More weight") {
                 appModel.setWorkoutExerciseWeight(exerciseIndex: exercise.exerciseIndex, weight: weight + 5)
             }
         }
+        .layoutPriority(1)
     }
 
     private func stepButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
@@ -335,6 +344,9 @@ struct LiveWorkoutCard: View {
         if ExerciseKnowledge.isCardio(exercise.name) {
             return ExerciseKnowledge.durationText(seconds: ExerciseKnowledge.seconds(exercise.name, target: exercise.targetReps) * max(1, exercise.targetSets))
         }
+        if let interval = ExerciseKnowledge.interval(exercise.name) {
+            return "\(exercise.targetSets) × \(interval.work) s on / \(interval.rest) s off"
+        }
         return "\(exercise.targetSets) × \(exercise.targetReps)\(ExerciseKnowledge.isTimed(exercise.name) ? " s" : "")"
     }
 
@@ -345,8 +357,14 @@ struct LiveWorkoutCard: View {
         let next = min(exercise.completedSetCount + 1, exercise.targetSets)
         let weight = appModel.workingWeight(for: exercise)
         let load = weight > 0 ? " · \(WeightLoad.label(weight, for: exercise.name))" : ""
-        let target = ExerciseKnowledge.isTimed(exercise.name) ? "\(exercise.targetReps) s hold" : "\(exercise.targetReps) reps"
+        let target = ExerciseKnowledge.interval(exercise.name).map { "\($0.work) s on, \($0.rest) s off" }
+            ?? (ExerciseKnowledge.isTimed(exercise.name) ? "\(exercise.targetReps) s hold" : "\(exercise.targetReps) reps")
+        // No-break spaces inside each part, so a line that has to wrap
+        // breaks at a "·", never in the middle of "10 s off".
         return "Set \(next) of \(exercise.targetSets) · \(target)\(load)"
+            .components(separatedBy: " · ")
+            .map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
+            .joined(separator: " · ")
     }
 }
 

@@ -149,10 +149,12 @@ struct CoachView: View {
                         .myoStyle(.title)
                         .foregroundStyle(MyoColor.Text.secondary.color)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("It writes your plan, explains the why,\nand remembers what you tell it.")
                         .myoStyle(.body)
                         .foregroundStyle(MyoColor.Text.tertiary.color)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
                 }
                 .padding(.horizontal, MyoTheme.Spacing.lg)
@@ -173,7 +175,13 @@ struct CoachView: View {
                 Text("Private by default. Your training stays yours.")
                     .font(.caption)
                     .foregroundStyle(MyoColor.Text.tertiary.color)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, MyoTheme.Spacing.lg)
                     .padding(.top, MyoTheme.Spacing.md)
+
+                Link("Privacy policy", destination: MyoLinks.privacyPolicy)
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
 
                 #if DEBUG
                 HStack(spacing: MyoTheme.Spacing.lg) {
@@ -193,6 +201,10 @@ struct CoachView: View {
                 #endif
             }
             .padding(.bottom, MyoTheme.Spacing.lg)
+            // This screen doesn't scroll: at accessibility sizes
+            // the tagline was cut off ("Your new pe…") and ran up into the
+            // coach. Stops growing at the size the consent screen's buttons do.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
     }
 
