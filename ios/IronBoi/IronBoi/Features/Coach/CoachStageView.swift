@@ -2921,7 +2921,13 @@ struct CoachStageView: View {
         appModel.noteTimedBlock(.init(cardio: cardio, startedAt: start, plannedSec: seconds))
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         AudioHub.shared.play(cue: .tick)
-        if speaksReplies, tips != .quiet {
+        if let interval = ExerciseKnowledge.interval(exercise.name) {
+            // Rounds run back to back: said once, then only the ticks.
+            if exercise.completedSetCount == 0, speaksReplies, tips != .quiet {
+                voice.speak("Go. \(interval.work) on, \(interval.rest) off, \(exercise.targetSets) rounds.",
+                            messageId: "local-\(UUID().uuidString)")
+            }
+        } else if speaksReplies, tips != .quiet {
             let line = cardio ? "Go. \(ExerciseKnowledge.spokenDuration(seconds: seconds)). Say done when you're finished."
                 : "Go. \(seconds) seconds."
             voice.speak(line, messageId: "local-\(UUID().uuidString)")
@@ -2967,6 +2973,12 @@ struct CoachStageView: View {
             head = "\(exercise.name) done, \(ExerciseKnowledge.spokenDuration(seconds: held)) logged."
         } else {
             head = held < target ? "Set \(set): \(held) seconds." : "Set \(set) done."
+        }
+        // Between interval rounds there are ten seconds, not time for a
+        // sentence: the rest starts and the clock does the talking.
+        if ExerciseKnowledge.interval(exercise.name) != nil, set < exercise.targetSets {
+            _ = restLine(afterSetOn: index)
+            return
         }
         let line = afterSet(head, exerciseIndex: index)
         markRestartHandled()
@@ -3034,6 +3046,12 @@ struct CoachStageView: View {
         guard moreOnThis || moreToCome else { return "" }
         // Rest for what comes next: this lift's next set, or the next lift.
         let restFor = moreOnThis ? exercise.name : workout.exercises[index + 1].name
+        // Between rounds of interval work the rest is the "off" on its
+        // label (20 on / 10 off), not a lifting rest.
+        if moreOnThis, let interval = ExerciseKnowledge.interval(exercise.name) {
+            startRest(seconds: interval.rest, from: since ?? Date())
+            return ""
+        }
         let seconds = WorkoutCoaching.restSeconds(for: restFor, effort: moreOnThis ? lastEffort : nil)
         startRest(seconds: seconds, from: since ?? Date())
         return tips == .quiet ? "" : " Rest \(WorkoutCoaching.spokenDuration(seconds))."
@@ -3061,7 +3079,12 @@ struct CoachStageView: View {
             while !Task.isCancelled, restEndsAt == ends {
                 let left = ends.timeIntervalSinceNow
                 if left <= 0 { break }
-                if !warned, left <= 10.5, left > 8, conversationActive, speaksReplies, tips == .full, !voice.isSpeaking {
+                if left <= 3.2, let exercise = currentExercise, ExerciseKnowledge.interval(exercise.name) != nil,
+                   exercise.completedSetCount > 0 {
+                    AudioHub.shared.play(cue: .tick)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                }
+                if !warned, left <= 10.5, left > 8, (currentExercise.map { ExerciseKnowledge.interval($0.name) == nil } ?? true), conversationActive, speaksReplies, tips == .full, !voice.isSpeaking {
                     warned = true
                     voice.speak("Ten seconds.", messageId: "local-\(UUID().uuidString)")
                 }
@@ -3071,7 +3094,11 @@ struct CoachStageView: View {
             restEndsAt = nil
             RestActivity.shared.end()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name), holdEndsAt == nil {
+            if let exercise = currentExercise, ExerciseKnowledge.interval(exercise.name) != nil, holdEndsAt == nil,
+               exercise.completedSetCount > 0, exercise.completedSetCount < exercise.targetSets {
+                // The next round starts on the clock, no "get in position".
+                startHold()
+            } else if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name), holdEndsAt == nil {
                 autoStartHold(lead: tone == .hype ? "Hold time! Get in position." : "Get in position.")
             } else if conversationActive, speaksReplies, tips != .quiet {
                 confirm(tone == .hype ? "Go!" : "Go.")
@@ -3086,7 +3113,7 @@ struct CoachStageView: View {
         let weight = appModel.workingWeight(for: exercise)
         let timed = ExerciseKnowledge.isTimed(exercise.name)
         var parts = [Self.short(exercise.name), "Set \(set) of \(exercise.targetSets)"]
-        parts.append(timed ? "\(exercise.targetReps) s" : "\(exercise.targetReps) reps")
+        parts.append(timed ? "\(ExerciseKnowledge.seconds(exercise.name, target: exercise.targetReps)) s" : "\(exercise.targetReps) reps")
         if weight > 0 { parts.append("\(WeightLoad.number(weight)) lb") }
         return parts.joined(separator: " · ")
     }
