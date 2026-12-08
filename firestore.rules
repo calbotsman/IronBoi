@@ -166,7 +166,10 @@ service cloud.firestore {
 
         match /messages/{messageId} {
           allow read: if owns(userId);
-          allow create: if owns(userId) && validUserCoachMessage(messageId);
+          // Server-only. A message doc here starts a paid coach turn, so it
+          // is written by the sendCoachMessage callable (which checks the
+          // subscription and the caps), never straight from a client.
+          allow create: if false;
           allow update, delete: if false;
         }
       }

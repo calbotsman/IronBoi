@@ -5,7 +5,7 @@ This directory holds documents that must be hosted publicly for the App Store su
 ## Files
 
 - **`privacy-policy.md`** — the source-of-truth privacy policy in Markdown. Edit this when policy changes are needed; regenerate the HTML.
-- **`privacy-policy.html`** — a single-file, self-contained HTML version. No external scripts, no fonts loaded from the network, no trackers. Drop it on any static host.
+- **`privacy-policy.html`** — a single-file, self-contained HTML version; `public/privacy-policy.html` is the hosted copy and must be identical. No external scripts, no fonts loaded from the network, no trackers. Drop it on any static host.
 
 ## Deployment options
 
@@ -49,7 +49,13 @@ In the **PrivacyInfo.xcprivacy** manifest (already shipped in the iOS app), the 
 | Name | `NSPrivacyCollectedDataTypeName` |
 | User ID (Firebase Auth UID) | `NSPrivacyCollectedDataTypeUserID` |
 | Voice audio | `NSPrivacyCollectedDataTypeAudioData` |
-| Workouts / daily checks / coach history / memory facts | `NSPrivacyCollectedDataTypeOtherUserContent` |
+| Coach history / memory facts / daily checks | `NSPrivacyCollectedDataTypeOtherUserContent` |
+| Workouts | `NSPrivacyCollectedDataTypeFitness` |
+| Health screen answers, injuries, height and weight, live heart rate, recovery summary | `NSPrivacyCollectedDataTypeHealth` |
+| Pregnancy / postpartum answer in the health screen | `NSPrivacyCollectedDataTypeSensitiveInfo` |
+| Age, sex or gender, goals, equipment, schedule | `NSPrivacyCollectedDataTypeOtherDataTypes` |
+| Usage counters | `NSPrivacyCollectedDataTypeProductInteraction` |
+| Subscription status (product, expiry, Apple transaction id) | `NSPrivacyCollectedDataTypePurchaseHistory` |
 
 If you add data collection later, BOTH this policy and the manifest must be updated together.
 

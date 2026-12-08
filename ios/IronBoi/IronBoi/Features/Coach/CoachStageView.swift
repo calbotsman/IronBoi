@@ -126,6 +126,8 @@ struct CoachStageView: View {
     @State private var liveEarsReopened = false
     /// Reps counted so far in this set.
     private var repCount: Int { setCount?.count ?? 0 }
+    /// A bare number that couldn't start a count, in case another follows.
+    @State private var countPickup = CountPickup()
     /// Live voice: who has the mic and when live is tried again.
     @State private var livePolicy = LiveVoicePolicy()
     @State private var liveRetryTask: Task<Void, Never>?
@@ -208,6 +210,8 @@ struct CoachStageView: View {
     @State private var cantDoAskedFor: (exercise: Int, at: Date)?
     /// The last line Coach said out loud, for "stop telling me that".
     @State private var lastCoachLine = ""
+    /// The line already said again for a "What?", so it isn't looped.
+    @State private var repeatedLine = ""
     /// A warm-up or cooldown being walked through, one timed move at a time.
     @State private var guided: GuidedRoutine?
     @State private var guidedTask: Task<Void, Never>?
@@ -300,7 +304,7 @@ struct CoachStageView: View {
     private var workoutCardOpen: Bool {
         let today = showTodayCard && appModel.activeWorkout == nil
         let live = appModel.activeWorkout != nil && workoutExpanded
-        return !appModel.pendingBaselineSuggestions.isEmpty || showReminderSetup || today || live
+        return !appModel.pendingBaselineSuggestions.isEmpty || !appModel.pendingRepSuggestions.isEmpty || showReminderSetup || today || live
     }
     /// What you're saying, as shown: the live coach's transcript when it
     /// has one (better in a noisy gym), else the phone's — and never a run
@@ -434,6 +438,7 @@ struct CoachStageView: View {
         .animation(MyoTheme.Motion.fade, value: showTodayCard)
         .animation(.easeInOut(duration: 0.35), value: workoutExpanded)
         .animation(MyoTheme.Motion.fade, value: appModel.pendingBaselineSuggestions.isEmpty)
+        .animation(MyoTheme.Motion.fade, value: appModel.pendingRepSuggestions.isEmpty)
         .animation(.easeInOut(duration: 0.35), value: appModel.activeWorkout?.sessionId)
         .onChange(of: askedForWorkout) { _, _ in askedForWorkoutCard() }
         .onPreferenceChange(OrbSlotKey.self) { orbSlot = $0 }
@@ -762,6 +767,11 @@ struct CoachStageView: View {
                 } else if !appModel.pendingBaselineSuggestions.isEmpty {
                     WeightFollowUpCard(suggestions: appModel.pendingBaselineSuggestions)
                         .padding(.horizontal, MyoTheme.Spacing.md)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                } else if !appModel.pendingRepSuggestions.isEmpty {
+                    RepFollowUpCard(suggestions: appModel.pendingRepSuggestions)
+                        .padding(.horizontal, MyoTheme.Spacing.md)
+                        .onAppear { askRepNumberAloud() }
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                 } else if showsTrainingRecap, let recap = appModel.lastTrainingRecap {
                     TrainingRecapCard(recap: recap, onClose: closeTrainingRecap)
@@ -2049,6 +2059,21 @@ struct CoachStageView: View {
             }
             return
         }
+        // "You stopped at 10. Make that your number?" — only a fresh answer
+        // to the spoken question; the card stays for a tap otherwise.
+        if !appModel.pendingRepSuggestions.isEmpty, appModel.activeWorkout == nil,
+           let asked = repNumberAskedAt, Date().timeIntervalSince(asked) < 25, let yes = Self.yesOrNo(text) {
+            repNumberAskedAt = nil
+            if yes {
+                let suggestions = appModel.pendingRepSuggestions
+                confirm(suggestions.count == 1 ? "Done. That's your number next time." : "Done. Those are your numbers next time.")
+                Task { await appModel.applyRepSuggestions(suggestions) }
+            } else {
+                appModel.dismissRepSuggestions()
+                confirm("Okay. The plan stays as it is.")
+            }
+            return
+        }
         // A long run of words with no pause is music or a conversation
         // nearby, not a command.
         let short = text.split(separator: " ").count <= 14
@@ -2113,7 +2138,23 @@ struct CoachStageView: View {
                     finishCount()
                     return
                 }
-                if !WorkoutVoice.isQuestionOrRequest(text) {
+                // "Going up to 50", "I have a 25 on each side" right after
+                // the last rep: a weight call-out, not a breath. (Not when
+                // the words are still mostly the count itself.)
+                // Only a stated weight ("to 50", "25s a side", "40 pounds"): a
+                // bare "lower" or "up" beside a rep number is cueing, and
+                // must not move the weight by the count ("6 7 8 lower slowly").
+                let callsWeight: Bool = {
+                    guard short, !WorkoutVoice.looksLikeCounting(text), let request = weightRequest(in: text) else { return false }
+                    let lower = text.lowercased()
+                    let unit = lower.range(of: #"\b(pounds?|lbs?|kilos?|kg|plates?)\b"#, options: .regularExpression) != nil
+                    if case .to = request.change {
+                        return unit || request.perSide || request.stated != nil
+                            || lower.range(of: #"\b(to|at)\s+\d"#, options: .regularExpression) != nil
+                    }
+                    return unit
+                }()
+                if !WorkoutVoice.isQuestionOrRequest(text), !callsWeight {
                     markRestartHandled()
                     resumeListening()
                     return
@@ -2195,9 +2236,28 @@ struct CoachStageView: View {
             // Only long run-ons (music, people nearby) are dropped now;
             // anything you say to it gets through, "MYO" or not.
             // No hint for these: they're music or other people, not you.
-            if currentExerciseIndex != nil, !addressed,
+            // "Never mind" while Coach is still working on what you asked:
+            // it goes along with it, so Coach knows you took it back.
+            let takenBack = (awaitingReplyAfter != nil || heldReply != nil) && WorkoutVoice.takesBack(text)
+            if currentExerciseIndex != nil, !addressed, !takenBack,
                !short || !WorkoutVoice.worthSendingMidWorkout(text, justAsked: justAsked) {
-                if short { AudioHub.log("dropped mid-workout: \(text.prefix(60))") }
+                if short {
+                    AudioHub.log("dropped mid-workout: \(text.prefix(60))")
+                    // "What?" right after Coach spoke: say it again, once.
+                    let said = lastCoachLine.isEmpty ? voice.spokenText : lastCoachLine
+                    if WorkoutVoice.asksWhat(text), !said.isEmpty, said != repeatedLine,
+                       voiceStoppedAt.map({ Date().timeIntervalSince($0) < 20 }) ?? false {
+                        AudioHub.log("repeating the last line")
+                        repeatedLine = said
+                        confirm(said)
+                        return
+                    }
+                    // It sounded like it was for MYO: say so on screen, so
+                    // it isn't just silence. No sound: it may be the room.
+                    if WorkoutVoice.soundsMeantForCoach(text) {
+                        show(notice: "Didn't catch that. Say \u{201C}MYO\u{201D} first.")
+                    }
+                }
                 markRestartHandled()
                 resumeListening()
                 return
@@ -2282,7 +2342,21 @@ struct CoachStageView: View {
         }
         // "Add curls, 3 by 12" isn't counting, even though "12" reads as 1, 2.
         guard WorkoutVoice.looksLikeCounting(transcript, running: repCount > 0) else { return }
-        let heard = WorkoutVoice.repCount(in: transcript, from: countBase)
+        var heard = WorkoutVoice.repCount(in: transcript, from: countBase)
+        // The start was missed ("Four." … "Six.", each its own utterance):
+        // a second bare number, higher and on pace, takes the count up
+        // there. Not while a bare number is an answer (a weight, a swap
+        // pick), nor while the mic can hear Coach's own numbers.
+        if repCount == 0, heard == 0 {
+            guard let number = WorkoutVoice.bareNumber(transcript),
+                  appModel.weightQuestion == nil, weightCheck == nil, swapChoice == nil,
+                  !voice.isSpeaking || AudioHub.shared.canTalkOver,
+                  let taken = countPickup.hear(number, at: Date()) else { return }
+            AudioHub.log("count picked up at \(taken) (heard: \(transcript.suffix(40)))")
+            heard = taken
+            countBase = taken
+        }
+        countPickup.reset()
         var tally = setCount
             ?? SetCount(exercise: index, target: exercise.targetReps, eachSide: eachSide(exercise))
         let step = tally.advance(to: heard, at: Date())
@@ -2402,6 +2476,7 @@ struct CoachStageView: View {
         closeCountTask = nil
         let finished = setCount
         setCount = nil
+        countPickup.reset()
         countBase = 0
         voiceInput.holdOpen = false
         liveEarsReopened = false
@@ -2921,7 +2996,13 @@ struct CoachStageView: View {
         appModel.noteTimedBlock(.init(cardio: cardio, startedAt: start, plannedSec: seconds))
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         AudioHub.shared.play(cue: .tick)
-        if speaksReplies, tips != .quiet {
+        if let interval = ExerciseKnowledge.interval(exercise.name) {
+            // Rounds run back to back: said once, then only the ticks.
+            if exercise.completedSetCount == 0, speaksReplies, tips != .quiet {
+                voice.speak("Go. \(interval.work) on, \(interval.rest) off, \(exercise.targetSets) rounds.",
+                            messageId: "local-\(UUID().uuidString)")
+            }
+        } else if speaksReplies, tips != .quiet {
             let line = cardio ? "Go. \(ExerciseKnowledge.spokenDuration(seconds: seconds)). Say done when you're finished."
                 : "Go. \(seconds) seconds."
             voice.speak(line, messageId: "local-\(UUID().uuidString)")
@@ -2967,6 +3048,12 @@ struct CoachStageView: View {
             head = "\(exercise.name) done, \(ExerciseKnowledge.spokenDuration(seconds: held)) logged."
         } else {
             head = held < target ? "Set \(set): \(held) seconds." : "Set \(set) done."
+        }
+        // Between interval rounds there are ten seconds, not time for a
+        // sentence: the rest starts and the clock does the talking.
+        if ExerciseKnowledge.interval(exercise.name) != nil, set < exercise.targetSets {
+            _ = restLine(afterSetOn: index)
+            return
         }
         let line = afterSet(head, exerciseIndex: index)
         markRestartHandled()
@@ -3034,6 +3121,12 @@ struct CoachStageView: View {
         guard moreOnThis || moreToCome else { return "" }
         // Rest for what comes next: this lift's next set, or the next lift.
         let restFor = moreOnThis ? exercise.name : workout.exercises[index + 1].name
+        // Between rounds of interval work the rest is the "off" on its
+        // label (20 on / 10 off), not a lifting rest.
+        if moreOnThis, let interval = ExerciseKnowledge.interval(exercise.name) {
+            startRest(seconds: interval.rest, from: since ?? Date())
+            return ""
+        }
         let seconds = WorkoutCoaching.restSeconds(for: restFor, effort: moreOnThis ? lastEffort : nil)
         startRest(seconds: seconds, from: since ?? Date())
         return tips == .quiet ? "" : " Rest \(WorkoutCoaching.spokenDuration(seconds))."
@@ -3061,7 +3154,12 @@ struct CoachStageView: View {
             while !Task.isCancelled, restEndsAt == ends {
                 let left = ends.timeIntervalSinceNow
                 if left <= 0 { break }
-                if !warned, left <= 10.5, left > 8, conversationActive, speaksReplies, tips == .full, !voice.isSpeaking {
+                if left <= 3.2, let exercise = currentExercise, ExerciseKnowledge.interval(exercise.name) != nil,
+                   exercise.completedSetCount > 0 {
+                    AudioHub.shared.play(cue: .tick)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                }
+                if !warned, left <= 10.5, left > 8, (currentExercise.map { ExerciseKnowledge.interval($0.name) == nil } ?? true), conversationActive, speaksReplies, tips == .full, !voice.isSpeaking {
                     warned = true
                     voice.speak("Ten seconds.", messageId: "local-\(UUID().uuidString)")
                 }
@@ -3071,7 +3169,11 @@ struct CoachStageView: View {
             restEndsAt = nil
             RestActivity.shared.end()
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name), holdEndsAt == nil {
+            if let exercise = currentExercise, ExerciseKnowledge.interval(exercise.name) != nil, holdEndsAt == nil,
+               exercise.completedSetCount > 0, exercise.completedSetCount < exercise.targetSets {
+                // The next round starts on the clock, no "get in position".
+                startHold()
+            } else if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name), holdEndsAt == nil {
                 autoStartHold(lead: tone == .hype ? "Hold time! Get in position." : "Get in position.")
             } else if conversationActive, speaksReplies, tips != .quiet {
                 confirm(tone == .hype ? "Go!" : "Go.")
@@ -3086,7 +3188,7 @@ struct CoachStageView: View {
         let weight = appModel.workingWeight(for: exercise)
         let timed = ExerciseKnowledge.isTimed(exercise.name)
         var parts = [Self.short(exercise.name), "Set \(set) of \(exercise.targetSets)"]
-        parts.append(timed ? "\(exercise.targetReps) s" : "\(exercise.targetReps) reps")
+        parts.append(timed ? "\(ExerciseKnowledge.seconds(exercise.name, target: exercise.targetReps)) s" : "\(exercise.targetReps) reps")
         if weight > 0 { parts.append("\(WeightLoad.number(weight)) lb") }
         return parts.joined(separator: " · ")
     }
@@ -3378,6 +3480,7 @@ struct CoachStageView: View {
     }
 
     private func exerciseChanged(from previous: Int?, to next: Int?) {
+        countPickup.reset()
         // An offer was for the old lift.
         if let choice = swapChoice, choice.index != next { swapChoice = nil }
         // The last set of the last lift: the workout's done. It used to just
@@ -3450,6 +3553,37 @@ struct CoachStageView: View {
         return t.split(separator: " ").count <= 8
             && t.range(of: #"\b(pause( the| my)?( workout| session| it)?|hold on,? pause|take a break)\b"#, options: .regularExpression) != nil
             && t.range(of: #"\b(don't|do not|not)\b"#, options: .regularExpression) == nil
+    }
+
+    /// When the rep question was said out loud, and for which suggestions,
+    /// so it's asked once and only a prompt answer counts.
+    @State private var repNumberAskedAt: Date?
+    @State private var repNumberAskedFor = ""
+
+    /// The rep card just came up: Coach asks it too, once, when it's
+    /// speaking replies. A spoken yes or no answers it (handleUtterance);
+    /// with the mic off the answer is a tap, as for "How did that feel?".
+    private func askRepNumberAloud() {
+        let suggestions = appModel.pendingRepSuggestions
+        let key = suggestions.map { "\($0.exerciseName):\($0.toReps)" }.joined(separator: "|")
+        guard !suggestions.isEmpty, key != repNumberAskedFor, speaksReplies, tips != .quiet,
+              appModel.activeWorkout == nil else { return }
+        repNumberAskedFor = key
+        let line: String
+        if suggestions.count == 1, let s = suggestions.first {
+            line = "You stopped at \(s.toReps) on \(Self.short(s.exerciseName)). Make that your number?"
+        } else {
+            line = "A few of your sets ended on a different count than planned. Make those your numbers?"
+        }
+        Task {
+            // After the recap, not over it.
+            for _ in 0..<80 where voice.isSpeaking { try? await Task.sleep(nanoseconds: 250_000_000) }
+            guard !voice.isSpeaking, appModel.pendingRepSuggestions == suggestions, appModel.activeWorkout == nil else { return }
+            repNumberAskedAt = Date()
+            askedAt = Date()
+            if conversationActive { markRestartHandled() }
+            voice.speak(line, messageId: "local-\(UUID().uuidString)")
+        }
     }
 
     /// The close-out of the last lift, said just before the workout's finish.
