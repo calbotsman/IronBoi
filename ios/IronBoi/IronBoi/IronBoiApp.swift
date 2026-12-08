@@ -48,6 +48,7 @@ struct AppRootView: View {
     @EnvironmentObject private var appModel: AppModel
     /// Social prototype — inert unless SocialFeature.isAvailable.
     @ObservedObject private var social = SocialModel.shared
+    @State private var paywallShownAtLaunch = false
 
     var body: some View {
         Group {
@@ -64,10 +65,28 @@ struct AppRootView: View {
                 .sheet(isPresented: $appModel.showProfile) {
                     PreferencesView()
                 }
+                // From the You screen, the paywall opens over it instead
+                // (PreferencesView); here it's for everywhere else.
+                .sheet(isPresented: Binding(
+                    get: { appModel.showPaywall && !appModel.showProfile },
+                    set: { if !$0 { appModel.showPaywall = false } }
+                )) {
+                    PaywallView()
+                }
             }
         }
         .task {
             appModel.start()
+            SubscriptionStore.shared.start()
+        }
+        // The free week over and no subscription: say so once a launch, as
+        // you arrive, not only when you try to start a workout.
+        .task(id: appModel.onboardingStatus == .complete && appModel.hasSession) {
+            guard appModel.onboardingStatus == .complete, appModel.hasSession else { return }
+            if await !SubscriptionStore.shared.canStartWorkout(), !paywallShownAtLaunch {
+                paywallShownAtLaunch = true
+                appModel.showPaywall = true
+            }
         }
         // Social prototype: with the flag off none of these do anything —
         // refresh() returns at once, the sheet never shows, links are ignored.

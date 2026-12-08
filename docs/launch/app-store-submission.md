@@ -111,3 +111,100 @@ Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in pr
 3. **Screenshots** (iPhone 6.9" + Watch).
 4. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
 5. In App Store Connect, choose build 76 for version 1.0 and submit.
+
+---
+
+## 6. Version 1.1 — MYO Pro subscription (build 77)
+
+1.0 shipped free with no in-app purchases. 1.1 (build 77) adds one
+auto-renewable subscription. Pricing decided 2026-12-02: everyone gets the
+full coach free for 7 days, then $4.99/month or $39.99/year.
+
+**The free week is MYO's own, not an App Store introductory offer.** It
+needs no card and starts the first time 1.1 runs on the device: install day
+for new users, the 1.1 update day for anyone already on 1.0 (not their
+signup date). So **do not add an introductory offer** to either product in
+App Store Connect, or new users would get 14 days. After the week, starting
+a workout opens the paywall; everything else (plan, history, chat, You)
+stays open. Code: `ios/IronBoi/IronBoi/Services/SubscriptionStore.swift`,
+`Features/Paywall/PaywallView.swift`.
+
+### Before creating the products
+
+1. **Paid Apps agreement** (Business → Agreements) signed, with banking and
+   tax forms done. Products can't be sold, or even tested in sandbox/TestFlight,
+   until it's Active.
+2. Optional, can wait: App Store Server Notifications v2 URL, for when the
+   backend starts checking entitlements. Purchases already carry an
+   `appAccountToken` derived from the Firebase uid
+   (`SubscriptionStore.appAccountToken`).
+
+### Subscription group
+
+| Field | Value |
+|---|---|
+| Reference name | `MYO Pro` |
+| Group display name (en-US) | `MYO Pro` |
+
+### Products
+
+| Field | Yearly | Monthly |
+|---|---|---|
+| Reference name | `MYO Pro Yearly` | `MYO Pro Monthly` |
+| Product ID | `com.thecombinationrule.ironboi.pro.yearly` | `com.thecombinationrule.ironboi.pro.monthly` |
+| Duration | 1 year | 1 month |
+| Price (USA base, let Apple set the rest) | $39.99 | $4.99 |
+| Level in group | 1 (higher) | 2 |
+| Family Sharing | Off | Off |
+| Display name (en-US, 35 max) | `MYO Pro Yearly` | `MYO Pro Monthly` |
+| Description (en-US, 55 max) | `Your voice coach, plan and memory, all year.` | `Your voice coach, plan and memory, month to month.` |
+| Introductory offer | None (see above) | None |
+
+The product IDs must match `MYOProducts` in code exactly; a typo means the
+paywall shows "Couldn't reach the App Store". `ios/IronBoi/IronBoi/StoreKit/MYO.storekit`
+mirrors these for local testing; keep them in step.
+
+### Review information for each product
+
+- **Review screenshot** (required per product, at least 640×920): the paywall
+  with both plans showing. Simulator, iPhone 6.9":
+  `MYO_PREVIEW=1 MYO_NO_MIC=1 MYO_TRIAL_DAYS_LEFT=0`, run the `IronBoi`
+  scheme from Xcode (it uses `MYO.storekit`); the paywall opens at launch.
+  The same screenshot can serve both products.
+- **Review notes:**
+  > MYO Pro unlocks starting workouts after a 7-day free week (MYO's own, no
+  > card needed; it starts the first time this version runs). To reach the
+  > paywall without waiting a week: You (profile icon, top right) →
+  > Membership → See plans. Restore purchases, Terms of Use (Apple's standard
+  > EULA) and Privacy Policy are on the paywall.
+
+### App-level changes for 1.1
+
+- **App Review notes:** add the paragraph above.
+- **Description:** add a last line:
+  > MYO is free for your first 7 days. After that, MYO Pro is $4.99 a month or $39.99 a year, auto-renewing until you cancel in your App Store settings. Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/ · Privacy: https://iron-boi.vercel.app/privacy-policy.html
+- **License agreement:** leave as Apple's standard EULA (that's what the
+  paywall's Terms link opens). If a custom EULA is ever added, change
+  `PaywallView.termsURL` too.
+- **In-App Purchases and Subscriptions** section of the 1.1 version page: add
+  both products so they're reviewed with the build. (First subscription:
+  they must be submitted together with a new app version.)
+- **App Privacy:** purchase history is handled by Apple; MYO stores no
+  payment data. "Purchases" only needs declaring once the backend records
+  subscription status against the account.
+- Screenshots: optional 7th iPhone screenshot of the paywall.
+
+### Test before submitting 1.1
+
+1. Xcode → `IronBoiStoreTests` scheme → Test: loads both plans, buys,
+   expires, restores against `MYO.storekit` (no App Store needed). Run these
+   **from Xcode**: on iOS 26.0–26.5 simulators, `xcodebuild test` from the
+   command line never loads the .storekit file (storekitd: "not installed for
+   development"; Apple says fixed in 26.6), so those four tests skip there.
+   Headless alternative: `MYO_SAMPLE_PLANS=1` (DEBUG) shows sample prices and
+   a pretend purchase, enough to walk paywall → Subscribe → gate open.
+   `docs/launch/paywall-1.1.png` is the paywall from such a run.
+2. Xcode run with `MYO_TRIAL_DAYS_LEFT=0`: Start → paywall → Subscribe →
+   workout starts. Debug → StoreKit → Manage Transactions to refund/expire.
+3. After the Paid Apps agreement and products exist: TestFlight build 77 with
+   a sandbox account; check Restore on a second device.

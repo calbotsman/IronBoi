@@ -68,6 +68,7 @@ struct PreferencesView: View {
                     // Social prototype: draws nothing unless the flag is on.
                     SocialCard()
                     regenerateCard
+                    MembershipCard()
                     accountCard
                 }
                 .padding(.horizontal, MyoTheme.Spacing.md)
@@ -88,6 +89,7 @@ struct PreferencesView: View {
             }
             .safeAreaInset(edge: .top) { header }
             .safeAreaInset(edge: .bottom) { saveBar }
+            .sheet(isPresented: $appModel.showPaywall) { PaywallView() }
             .onAppear {
                 draft = appModel.profile
                 withAnimation(.easeOut(duration: 0.2)) { contentVisible = true }
