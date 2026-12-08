@@ -40,8 +40,8 @@ struct SetCount: Equatable {
         case rep
         /// Just reached the target. The set isn't over: keep counting.
         case reachedTarget
-        /// An each-side lift reached the target on the first side: the
-        /// other side counts from one.
+        /// An each-side lift moved to the other side (`advance` never
+        /// returns this any more: see `startOtherSide`).
         case switchSides
     }
 
@@ -57,14 +57,29 @@ struct SetCount: Equatable {
         lastRepAt = time
         let wasShort = count < target
         count = heard
-        guard wasShort, count >= target else { return .rep }
-        if eachSide, firstSide == nil {
-            firstSide = count
-            count = 0
-            lastRepAt = nil
-            return .switchSides
-        }
-        return .reachedTarget
+        // Each-side lifts too: the first side keeps counting past the
+        // target. It used to switch the instant it got there, so "…eight,
+        // nine, ten" on the left was lost, or taken as the right.
+        return wasShort && count >= target ? .reachedTarget : .rep
+    }
+
+    /// Enough on the first side of an each-side lift to be a side: what
+    /// ends it is a fresh count or a pause, not the target.
+    var mayStartOtherSide: Bool {
+        eachSide && firstSide == nil && count >= min(Self.fewestToLog, target)
+    }
+
+    /// A fresh "one, two…" (`fresh`, from the words since the last number)
+    /// after a pause, on the first side of an each-side lift: that's the
+    /// other side starting, however many the first side got. Needs at
+    /// least "two", so a stray "one more" can't switch sides.
+    mutating func startOtherSide(fresh: Int, at time: Date) -> Bool {
+        guard mayStartOtherSide, (2...3).contains(fresh),
+              let last = lastRepAt, time.timeIntervalSince(last) >= Self.stoppedFloor else { return false }
+        firstSide = count
+        count = fresh
+        lastRepAt = time
+        return true
     }
 
     /// They said a side is done ("left side done", "switching sides",
@@ -99,8 +114,10 @@ struct SetCount: Equatable {
     /// At or past it, a pause usually means the bar's racked — but a hard
     /// last rep can take several seconds, so not so short it cuts that off.
     static let quietPastTarget: TimeInterval = 6
-    /// Waiting for the other side of an each-side lift to start.
-    static let quietBetweenSides: TimeInterval = 30
+    /// Waiting for the other side of an each-side lift to start: switching
+    /// hands, resetting the bench, a breath. 30 s was too short (Josh took
+    /// 45–70 s on 2026-12-08), and each side was logged as its own set.
+    static let quietBetweenSides: TimeInterval = 90
     /// A pause this many times your slowest rep is a stop, not a grind.
     static let paceAllowance = 2.0
     /// However slow the reps, this much quiet ends the set.

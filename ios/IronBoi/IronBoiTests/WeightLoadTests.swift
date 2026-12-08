@@ -291,11 +291,12 @@ final class SetCountSidesTests: XCTestCase {
         XCTAssertTrue(c.sidesToLog! == (8, 7))
     }
 
-    func testSwitchAtTargetThenNamingTheSide() {
+    func testTargetThenNamingTheSide() {
         var c = SetCount(exercise: 0, target: 10, eachSide: true)
-        count(&c, to: 10)                                  // switches itself at the target
+        count(&c, to: 10)                                  // the target alone doesn't switch any more
+        XCTAssertNil(c.firstSide)
+        XCTAssertTrue(c.switchSides(finished: .left))      // "left side done"
         XCTAssertEqual(c.firstSide, 10)
-        XCTAssertFalse(c.switchSides(finished: .left))     // "right side now": names the first side
         XCTAssertEqual(c.firstSideName, .left)
         count(&c, to: 9)
         XCTAssertTrue(c.sidesToLog! == (10, 9))
@@ -305,6 +306,7 @@ final class SetCountSidesTests: XCTestCase {
     func testOnlyOneSideCountedLogsThatSide() {
         var c = SetCount(exercise: 0, target: 10, eachSide: true)
         count(&c, to: 10)
+        XCTAssertTrue(c.switchSides(finished: nil))        // went quiet: a side, waiting for the other
         XCTAssertTrue(c.sidesToLog! == (10, nil))
         XCTAssertEqual(c.repsToLog, 10)
     }
