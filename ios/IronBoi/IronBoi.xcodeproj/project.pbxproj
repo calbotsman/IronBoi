@@ -11,6 +11,7 @@
 		071A7CE1BFDA0289D53B2D43 /* SessionAlternatives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7879883696E212221E0C2A4C /* SessionAlternatives.swift */; };
 		0752C42577AF71BE965F924A /* WorkoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07DECCF4FA552889A83248A3 /* WorkoutModels.swift */; };
 		08454E67831E64CF5B0DA3AD /* DossierComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73C5EE0407EB961F5B79622A /* DossierComponents.swift */; };
+		085787EFA2A32076A806A334 /* RepFollowUpCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C886E7853E19052F320080A /* RepFollowUpCard.swift */; };
 		0D02969775197EAB35F705F7 /* MyoTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD68749BA9C041709597E0B /* MyoTheme.swift */; };
 		0EE131E31D5FEDA47CD239D6 /* IronBoiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5041EB6152324AB118525DA6 /* IronBoiApp.swift */; };
 		1015F45B673FF88BCFA8C97E /* TrainingReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5468ED112F5211FF9C4AB806 /* TrainingReminders.swift */; };
@@ -234,6 +235,7 @@
 		614F61C76821150F3F9EE78B /* BackupVoicePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupVoicePolicyTests.swift; sourceTree = "<group>"; };
 		67C542D53F30A1976AE920F6 /* LiveStatsPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStatsPill.swift; sourceTree = "<group>"; };
 		681D85C3C6859F9383DA0385 /* ExerciseKnowledge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseKnowledge.swift; sourceTree = "<group>"; };
+		6C886E7853E19052F320080A /* RepFollowUpCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepFollowUpCard.swift; sourceTree = "<group>"; };
 		6CB267883F8AE6525B619F90 /* IronBoiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IronBoiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E9C398C5E87EDCE8863D1FE /* MoveLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveLibrary.swift; sourceTree = "<group>"; };
 		73551C805B0044EC1F0C4D06 /* LiveVoicePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveVoicePolicyTests.swift; sourceTree = "<group>"; };
@@ -459,6 +461,7 @@
 				0D5993F87772C62C53440A56 /* ExerciseLesson.swift */,
 				451607DCC308F24BECF26C07 /* LiveWorkoutCard.swift */,
 				A74D3CCED1D05759C87442F7 /* PlanReviewCard.swift */,
+				6C886E7853E19052F320080A /* RepFollowUpCard.swift */,
 				DAE7937F1EE073A0A0F01714 /* SessionChangesCard.swift */,
 				CEEA001FBB612929063F327B /* SetCount.swift */,
 				01163A8F8C0914CB146F028C /* SoundMixControls.swift */,
@@ -829,6 +832,7 @@
 				22E2419B0E6B57D846EEF87C /* PreferencesView.swift in Sources */,
 				5E959043BE8381E22181D226 /* RecordView.swift in Sources */,
 				C07D2ED66A8E2853B08F90A5 /* RecoveryBaseline.swift in Sources */,
+				085787EFA2A32076A806A334 /* RepFollowUpCard.swift in Sources */,
 				7E148C16912BB7F38AACD81D /* RestActivity.swift in Sources */,
 				4EFF7681C8A26A5D67D5A922 /* RestActivityAttributes.swift in Sources */,
 				2A64E71009EB2332881D805A /* SessionAlternatives.swift in Sources */,
