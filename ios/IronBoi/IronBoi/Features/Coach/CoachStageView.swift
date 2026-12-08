@@ -108,6 +108,9 @@ struct CoachStageView: View {
     /// A hands-free conversation is running: listen → you pause → Coach
     /// thinks → Coach speaks → listen again, until you tap.
     @State private var conversationActive = false
+    /// Last thing said either way, for ending a hands-free chat you've
+    /// walked away from (ConversationIdlePolicy).
+    @State private var lastTurnAt: Date?
     /// You talked over Coach (or tapped) — keep the words already heard.
     @State private var cutIn = false
     /// When listening last restarted on its own; three restarts inside ten
@@ -444,8 +447,35 @@ struct CoachStageView: View {
         .animation(MyoTheme.Motion.fade, value: appModel.pendingPlanAdjustmentProposal?.id)
     }
 
+    /// Outside a workout, a chat nobody's talking in ends itself: the mic,
+    /// speech recognition and the always-on screen were running for hours
+    /// on a phone left on the table. (Its own function: one more modifier
+    /// on `body` is past what the type checker can manage.)
+    private func idleWatched(_ content: some View) -> some View {
+        content
+        .onChange(of: conversationActive) { _, on in if on { lastTurnAt = Date() } }
+        .onChange(of: live.heard) { _, _ in lastTurnAt = Date() }
+        .onChange(of: live.caption) { _, _ in lastTurnAt = Date() }
+        .task(id: conversationActive) {
+            while conversationActive, !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                let state = ConversationIdlePolicy.State(
+                    conversationActive: conversationActive,
+                    inWorkout: appModel.activeWorkout != nil,
+                    inGuidedRoutine: guided != nil,
+                    coachSpeaking: voice.isSpeaking || live.state == .speaking,
+                    awaitingReply: awaitingReplyAfter != nil,
+                    lastTurnAt: lastTurnAt)
+                if ConversationIdlePolicy.shouldEndForIdle(state, now: Date()) {
+                    AudioHub.log("conversation idle \(Int(ConversationIdlePolicy.idleLimit)) s: mic off")
+                    endConversation()
+                }
+            }
+        }
+    }
+
     var body: some View {
-        animatedStage
+        idleWatched(animatedStage)
         // The screen must not sleep mid-set: a locked phone drops the mic.
         .onChange(of: conversationActive) { _, _ in keepAwake() }
         .onChange(of: appModel.activeWorkout == nil) { _, _ in keepAwake() }
@@ -869,6 +899,16 @@ struct CoachStageView: View {
     /// while away.
     private func scenePhaseChanged(_ phase: ScenePhase) {
         noteReopen(phase)
+        // Background audio is for workouts. Outside one, leaving the app
+        // ends the chat, or the mic kept listening (orange dot) until iOS
+        // killed the app.
+        if phase == .background, ConversationIdlePolicy.shouldEndForBackground(
+            conversationOrMicOn: conversationActive || voiceInput.isListening || live.isRunning,
+            inWorkout: appModel.activeWorkout != nil, inGuidedRoutine: guided != nil) {
+            AudioHub.log("left the app outside a workout: mic off")
+            endConversation()
+            return
+        }
         guard appModel.activeWorkout != nil || guided != nil, conversationActive, !live.isActive else { return }
         switch phase {
         case .background:
@@ -4044,6 +4084,7 @@ struct CoachStageView: View {
     private func send(_ text: String, spoken: Bool) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        lastTurnAt = Date()
         if live.isActive {
             // The live coach heard it already — unless its mic was muted for
             // a count when you said it, or you typed it: then pass it on.
@@ -4171,6 +4212,7 @@ struct CoachStageView: View {
     }
 
     private func speak(_ reply: CoachMessage) {
+        lastTurnAt = Date()
         if reply.content.contains("?") { askedAt = Date() }
         if speaksReplies {
             voice.speak(reply.speech, messageId: reply.id)
