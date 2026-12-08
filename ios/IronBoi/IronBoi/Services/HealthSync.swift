@@ -21,7 +21,7 @@ final class HealthSync: ObservableObject {
     @Published private(set) var recoveryEnabled: Bool
 
     private let defaults = UserDefaults.standard
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
     private static let enabledKey = "health.saveWorkouts"
     private static let recoveryKey = "health.readRecovery"
 
@@ -106,7 +106,7 @@ final class HealthSync: ObservableObject {
     /// over the baseline window plus today. Health's statistics merge
     /// sources by the person's own priority order, so a Watch and an Oura
     /// both writing resting HR don't double-count.
-    private func dailyAverages(_ id: HKQuantityTypeIdentifier, unit: HKUnit, now: Date) async -> [RecoveryBaseline.Daily] {
+    func dailyAverages(_ id: HKQuantityTypeIdentifier, unit: HKUnit, now: Date) async -> [RecoveryBaseline.Daily] {
         let calendar = Calendar.current
         guard let start = calendar.date(byAdding: .day, value: -(RecoveryBaseline.windowDays + 1), to: now) else { return [] }
         let type = HKQuantityType(id)
