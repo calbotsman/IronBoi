@@ -65,6 +65,19 @@ enum WorkoutVoice {
         return count
     }
 
+    /// The count a transcript reaches, mid-set. As `repCount(in:from:)` from
+    /// the transcript's own start (`base`), and — once a count is running —
+    /// also read as carrying on from where the count is. The recogniser
+    /// can start a fresh transcript mid-set without an empty one first
+    /// (2026-12-08: "…seven, eight" then "No. Ten… Eleven."): read from its
+    /// start, "ten" was too far from zero to count, the set closed at 8 and
+    /// the last reps were lost.
+    static func countHeard(in transcript: String, base: Int, running: Int) -> Int {
+        let fromBase = repCount(in: transcript, from: base)
+        guard running > base else { return fromBase }
+        return max(fromBase, repCount(in: transcript, from: running))
+    }
+
     /// Nothing but numbers (and counting filler): mid-workout this is a
     /// count, even one that couldn't be followed, and never a message.
     static func isOnlyNumbers(_ transcript: String) -> Bool {
@@ -183,7 +196,7 @@ enum WorkoutVoice {
     static func cutsIn(_ transcript: String, repCount: Int, countBase: Int) -> Bool {
         if repCount > 0, saysSetDone(transcript) { return true }
         return looksLikeCounting(transcript, running: repCount > 0)
-            && self.repCount(in: transcript, from: countBase) > repCount
+            && countHeard(in: transcript, base: countBase, running: repCount) > repCount
     }
 
     /// A lift done one side at a time, counted to the target on each side:

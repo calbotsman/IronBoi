@@ -2282,7 +2282,7 @@ struct CoachStageView: View {
         }
         // "Add curls, 3 by 12" isn't counting, even though "12" reads as 1, 2.
         guard WorkoutVoice.looksLikeCounting(transcript, running: repCount > 0) else { return }
-        let heard = WorkoutVoice.repCount(in: transcript, from: countBase)
+        let heard = WorkoutVoice.countHeard(in: transcript, base: countBase, running: repCount)
         var tally = setCount
             ?? SetCount(exercise: index, target: exercise.targetReps, eachSide: eachSide(exercise))
         let step = tally.advance(to: heard, at: Date())
