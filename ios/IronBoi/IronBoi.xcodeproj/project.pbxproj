@@ -18,6 +18,7 @@
 		11DF0BFE0E91A5583460C4C1 /* RestWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19BD1389B71AD03DD75E39A4 /* RestWidget.swift */; };
 		12EBE51165738CD08093CB14 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 0A5FCFEBC0D756CC3AF9E87B /* FirebaseAppCheck */; };
 		162BA5E9F7C261336EA5EB6F /* SoundMixControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01163A8F8C0914CB146F028C /* SoundMixControls.swift */; };
+		17322939286F3B6BA46F9F55 /* CountHeardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F706FA9C8FAA96962A81580 /* CountHeardTests.swift */; };
 		17A82D215857765560770029 /* Effort.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17AEFB741E9613F5DA794D5 /* Effort.swift */; };
 		1C5EA207C18275BD9A597810 /* BackupVoicePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 614F61C76821150F3F9EE78B /* BackupVoicePolicyTests.swift */; };
 		1DC4693D65CE2DB9F8BFE4A3 /* SetCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEEA001FBB612929063F327B /* SetCount.swift */; };
@@ -252,6 +253,7 @@
 		8932D2CF267BB36314E83C02 /* IronBoi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IronBoi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E0A6C0ED67D717816D1C4B0 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		8E6486137A4FFFD180E600A3 /* TypeBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeBar.swift; sourceTree = "<group>"; };
+		8F706FA9C8FAA96962A81580 /* CountHeardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountHeardTests.swift; sourceTree = "<group>"; };
 		91B17D034C332354469AA016 /* LiveVoicePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveVoicePolicy.swift; sourceTree = "<group>"; };
 		92F80FFC8D48AE2F4283FCA8 /* GenerativeLife.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerativeLife.swift; sourceTree = "<group>"; };
 		94B79E936F7D5DE0FAA86D63 /* HeartStrapConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartStrapConnector.swift; sourceTree = "<group>"; };
@@ -379,6 +381,7 @@
 			isa = PBXGroup;
 			children = (
 				614F61C76821150F3F9EE78B /* BackupVoicePolicyTests.swift */,
+				8F706FA9C8FAA96962A81580 /* CountHeardTests.swift */,
 				DF08E19B82B68A9F1800268E /* EffortTests.swift */,
 				C8BF537C304698B396A4D0BC /* ExerciseMotionShim.swift */,
 				73551C805B0044EC1F0C4D06 /* LiveVoicePolicyTests.swift */,
@@ -890,6 +893,7 @@
 				755669E7CCE6D40923A8FA33 /* BackupVoicePolicy.swift in Sources */,
 				1C5EA207C18275BD9A597810 /* BackupVoicePolicyTests.swift in Sources */,
 				CE3FF58B9376B35CAF10CA6B /* CoachWorkoutAction.swift in Sources */,
+				17322939286F3B6BA46F9F55 /* CountHeardTests.swift in Sources */,
 				17A82D215857765560770029 /* Effort.swift in Sources */,
 				6F05B9718C79D1C4CEFB54C5 /* EffortTests.swift in Sources */,
 				D197BCAB78C19472943E6B8F /* ExerciseKnowledge.swift in Sources */,
