@@ -16,8 +16,12 @@ enum WorkoutVoice {
     /// Only accepted when it's the next number in the count.
     static let soundAlikes: [String: Int] = [
         "won": 1, "wan": 1, "to": 2, "too": 2, "tu": 2, "tree": 3, "free": 3, "for": 4, "fore": 4,
-        "fife": 5, "sex": 6, "sick": 6, "ate": 8, "nein": 9, "tin": 10, "tan": 10,
+        "fife": 5, "sex": 6, "sick": 6, "ate": 8, "nein": 9, "no": 9, "know": 9, "tin": 10, "tan": 10,
     ]
+    /// Sound-alikes that are also everyday words ("no"): only ever the very
+    /// next number, never a skip. 2026-12-08: "…seven, eight" then "No. Ten"
+    /// — the recogniser's "nine" was "No".
+    static let nextOnly: Set<String> = ["no", "know"]
 
     /// How far you've counted: the longest run 1, 2, 3… in what you said,
     /// tolerating one missed word. "One two three five" is 5; "I did three
@@ -34,9 +38,9 @@ enum WorkoutVoice {
         }
         // Every number-ish word, in order, with whether it was a clear
         // number or only sounds like one ("to", "for").
-        let heard: [(value: Int, soundAlike: Bool)] = expanded(tokens(transcript), after: start).compactMap { token in
-            if let value = Int(token) ?? numberWords[token] { return (value, false) }
-            if let value = soundAlikes[token] { return (value, true) }
+        let heard: [(value: Int, soundAlike: Bool, nextOnly: Bool)] = expanded(tokens(transcript), after: start).compactMap { token in
+            if let value = Int(token) ?? numberWords[token] { return (value, false, false) }
+            if let value = soundAlikes[token] { return (value, true, nextOnly.contains(token)) }
             return nil
         }
         var count = start
@@ -45,6 +49,7 @@ enum WorkoutVoice {
             guard ahead > 0 else { continue }
             // The next number, clear or sound-alike: always.
             if ahead == 1 { count = number.value; continue }
+            if number.nextOnly { continue }
             // The recogniser drops words. A clear number a little ahead
             // resyncs the count ("…six, [seven lost], eight" lands on
             // eight), and a count can start on two or three when "one" was
