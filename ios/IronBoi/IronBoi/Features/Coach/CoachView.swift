@@ -7,6 +7,8 @@ struct CoachView: View {
     @StateObject private var bodyDirector = BodyDirector()
     @AppStorage("coachSpeaksReplies") private var speaksReplies = true
     @State private var showKeyboard = false
+    /// "From your devices", opened by tapping the stats pill mid-workout.
+    @State private var showHealthDetails = false
     /// Heart rate, calories, recovery: the workout screen's atmosphere and
     /// stats pill. Held, not observed: it publishes every second, and only
     /// the pill should redraw for that, not the whole coach screen.
@@ -42,13 +44,37 @@ struct CoachView: View {
                     }
                     .overlay(alignment: .topLeading) {
                         if appModel.activeWorkout != nil {
-                            LiveStatsPill(vitals: vitals, onRecovered: sayRecovered)
+                            LiveStatsPill(vitals: vitals, onRecovered: sayRecovered,
+                                          onOpenDetails: { showHealthDetails = true })
                                 .padding(.leading, MyoTheme.Spacing.md)
                                 .padding(.top, 5)
                                 .transition(.opacity)
                         }
                     }
                     .animation(MyoTheme.Motion.fade, value: appModel.activeWorkout == nil)
+                    // A sheet, so the workout (and Coach) carry on behind it.
+                    .sheet(isPresented: $showHealthDetails) {
+                        NavigationStack {
+                            HealthDetailsView()
+                                .toolbar {
+                                    ToolbarItem(placement: .confirmationAction) {
+                                        Button("Done") { showHealthDetails = false }
+                                    }
+                                }
+                        }
+                        .environmentObject(appModel)
+                        .presentationDetents([.medium, .large])
+                    }
+                    #if DEBUG
+                    // MYO_OPEN=health: open "From your devices" once the
+                    // workout's going, for screenshots without a tap.
+                    .task(id: appModel.activeWorkout?.sessionId) {
+                        guard ProcessInfo.processInfo.environment["MYO_OPEN"] == "health",
+                              appModel.activeWorkout != nil else { return }
+                        try? await Task.sleep(nanoseconds: 4_000_000_000)
+                        showHealthDetails = true
+                    }
+                    #endif
                 }
             }
             .background {

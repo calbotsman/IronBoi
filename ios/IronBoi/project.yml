@@ -305,6 +305,8 @@ targets:
       - path: IronBoi/Services/BackupVoicePolicy.swift
       # Recovery baselines and thresholds (RecoveryBaselineTests.swift).
       - path: IronBoi/Services/RecoveryBaseline.swift
+      # "From your devices" words and trends (HealthDetailsTests.swift).
+      - path: IronBoi/Services/HealthDetails.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

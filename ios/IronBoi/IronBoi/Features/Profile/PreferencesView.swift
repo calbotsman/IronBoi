@@ -160,6 +160,9 @@ struct PreferencesView: View {
             MyoHairline()
             navRow(title: "Heart rate strap", detail: strap.pairedName ?? "Polar, Wahoo, Garmin broadcast",
                    highlight: false, systemImage: "heart") { HeartStrapView() }
+            MyoHairline()
+            navRow(title: "From your devices", detail: "Heart rate, recovery and sleep, in detail",
+                   highlight: false, systemImage: "waveform.path.ecg") { HealthDetailsView() }
         }
     }
 

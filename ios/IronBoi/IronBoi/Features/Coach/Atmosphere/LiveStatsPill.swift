@@ -7,6 +7,8 @@ struct LiveStatsPill: View {
     @ObservedObject var vitals: WorkoutVitals
     /// You're recovered (once per rest): the screen says it out loud.
     var onRecovered: () -> Void = {}
+    /// Tapped: open "From your devices" for the detail behind the numbers.
+    var onOpenDetails: () -> Void = {}
     @AppStorage("workoutStatsPillShown") private var shown = true
     /// Recovered while folded away: open for a few seconds to say so.
     @State private var peeking = false
@@ -20,6 +22,7 @@ struct LiveStatsPill: View {
                 pill
                     .offset(x: min(drag.width, 0), y: min(drag.height, 0))
                     .opacity(1 - Double(min(1, max(-drag.width, -drag.height) / 120)))
+                    .onTapGesture { onOpenDetails() }
                     .gesture(dismissGesture)
                     .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .topLeading).combined(with: .opacity),
                                             removal: .scale(scale: 0.4, anchor: .topLeading).combined(with: .opacity)))
@@ -90,6 +93,7 @@ struct LiveStatsPill: View {
         .animation(.easeInOut(duration: 0.4), value: recovered)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Hide stats") { setShown(false) }
+        .accessibilityAction(named: "Heart rate details") { onOpenDetails() }
     }
 
     private var recovered: Bool { vitals.context == .recovered }
