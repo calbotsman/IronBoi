@@ -506,7 +506,7 @@ struct OnboardingStageView: View {
             case .voice:
                 VoiceCard(voiceName: $voiceName, tone: $toneSetting, tips: $tipsSetting) { sample in
                     lastSpokenStep = stepIndex
-                    voice.speak(sample, messageId: "onboarding-voice-\(UUID().uuidString)")
+                    voice.speak(sample, messageId: "onboarding-voice-\(UUID().uuidString)", interrupt: true)
                 } onDone: {
                     voiced = true
                     finishLocal(step, chip: CoachVoiceOption.label(voiceName))
@@ -956,7 +956,7 @@ struct OnboardingStageView: View {
         current = CoachVoiceOption.voice(named: voiceName)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         lastSpokenStep = stepIndex
-        voice.speak(current.feel.sample + " Sounds good, or try another?", messageId: "onboarding-voice-\(UUID().uuidString)")
+        voice.speak(current.feel.sample + " Sounds good, or try another?", messageId: "onboarding-voice-\(UUID().uuidString)", interrupt: true)
         revealCard(after: "")
     }
 
