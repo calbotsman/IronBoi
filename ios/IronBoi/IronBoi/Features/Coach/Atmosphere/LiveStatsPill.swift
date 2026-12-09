@@ -7,6 +7,8 @@ struct LiveStatsPill: View {
     @ObservedObject var vitals: WorkoutVitals
     /// You're recovered (once per rest): the screen says it out loud.
     var onRecovered: () -> Void = {}
+    /// Tapped: open "From your devices" for the detail behind the numbers.
+    var onOpenDetails: () -> Void = {}
     @AppStorage("workoutStatsPillShown") private var shown = true
     /// Recovered while folded away: open for a few seconds to say so.
     @State private var peeking = false
@@ -20,6 +22,7 @@ struct LiveStatsPill: View {
                 pill
                     .offset(x: min(drag.width, 0), y: min(drag.height, 0))
                     .opacity(1 - Double(min(1, max(-drag.width, -drag.height) / 120)))
+                    .onTapGesture { onOpenDetails() }
                     .gesture(dismissGesture)
                     .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .topLeading).combined(with: .opacity),
                                             removal: .scale(scale: 0.4, anchor: .topLeading).combined(with: .opacity)))
@@ -77,12 +80,20 @@ struct LiveStatsPill: View {
         }
         .font(.system(.footnote, design: .monospaced).weight(.medium))
         .foregroundStyle(MyoColor.Text.primary.color)
+        // One line, at its own width: a squeezed pill broke "128" into
+        // "12" over "8" when the heart rate gained a digit.
+        .lineLimit(1)
+        .fixedSize()
+        // It can't wrap any more, so it mustn't grow past the screen (or
+        // under the profile button) at the largest text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 14)
         .frame(height: 34)
         .myoGlass(tint: recovered ? MyoTheme.Colors.sage.opacity(0.35) : nil)
         .animation(.easeInOut(duration: 0.4), value: recovered)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Hide stats") { setShown(false) }
+        .accessibilityAction(named: "Heart rate details") { onOpenDetails() }
     }
 
     private var recovered: Bool { vitals.context == .recovered }
@@ -101,7 +112,7 @@ struct LiveStatsPill: View {
         case .recovering(let drop, _):
             Text("\u{2193}\(drop) bpm")
                 .monospacedDigit()
-                .accessibilityLabel("Heart rate down \(drop) since the rest began")
+                .accessibilityLabel("Heart rate down \(drop) from its highest this rest")
         case .recovered:
             Text("Recovered")
         case .restLeft(let seconds):

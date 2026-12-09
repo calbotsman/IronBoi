@@ -307,6 +307,8 @@ targets:
       - path: IronBoi/Services/RecoveryBaseline.swift
       # When a hands-free chat turns itself off (ConversationIdlePolicyTests.swift).
       - path: IronBoi/Services/ConversationIdlePolicy.swift
+      # "From your devices" words and trends (HealthDetailsTests.swift).
+      - path: IronBoi/Services/HealthDetails.swift
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
