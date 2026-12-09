@@ -2315,6 +2315,15 @@ struct CoachStageView: View {
         if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name) { return }
         // A fresh transcript (the recognizer restarted): continue from here.
         if transcript.isEmpty { countBase = repCount; countedThrough = 0; countTextStart = 0; return }
+        // The recognizer restarted straight into new words (no empty
+        // transcript first) and the new transcript is shorter than where
+        // side two began: that start belongs to the old one. (A revision
+        // shortens it by a character or two, never back past the start.)
+        if countTextStart > 0, transcript.count < countTextStart {
+            countBase = repCount
+            countedThrough = 0
+            countTextStart = 0
+        }
         guard voiceInput.isListening,
               let index = setCount?.exercise ?? currentExerciseIndex,
               let exercise = appModel.activeWorkout?.exercises[index] else { return }
