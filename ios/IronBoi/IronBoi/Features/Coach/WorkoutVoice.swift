@@ -200,6 +200,10 @@ enum WorkoutVoice {
         let words = Array(tokens(transcript).suffix(tail))
         guard !words.isEmpty else { return false }
         if running, let last = words.last, isNumberWord(last) { return true }
+        // "2, 3 more minutes", "45 pounds": a time or a weight, not reps.
+        if tokens(transcript).contains(where: { $0.range(of: #"^(minutes?|mins?|seconds?|secs?|pounds?|lbs?|kilos?|kgs?)$"#, options: .regularExpression) != nil }) {
+            return false
+        }
         let filler: Set<String> = ["and", "done", "finished", "set", "that's", "it", "last", "the", "got", "rep", "reps",
                                    "okay", "ok", "uh", "um", "come", "on", "more"]
         let counted = words.filter { Int($0) != nil || numberWords[$0] != nil || soundAlikes[$0] != nil || filler.contains($0) }
@@ -208,11 +212,17 @@ enum WorkoutVoice {
         // whatever came before them. 2026-12-09, after a rest: "What? Two,
         // three." and "Well. Four. Five." were read as talk and the set's
         // first reps were thrown away.
-        let values = words.map { Int($0) ?? numberWords[$0] }
-        return zip(values, values.dropFirst()).contains { a, b in
-            guard let a, let b else { return false }
-            return b == a + 1 && b <= 30
+        // The pair has to end what was said, and nothing in it may be a
+        // quantity: "give me 2 3 more minutes" or "rest 4 5 minutes" during
+        // a rest would otherwise start a set and end the rest.
+        let all = tokens(transcript)
+        if all.contains(where: { $0.range(of: #"^(minutes?|mins?|seconds?|secs?|more|sets?|reps?|pounds?|lbs?|kilos?|kgs?|times?)$"#, options: .regularExpression) != nil }) {
+            return false
         }
+        guard words.count >= 2,
+              let a = Int(words[words.count - 2]) ?? numberWords[words[words.count - 2]],
+              let b = Int(words[words.count - 1]) ?? numberWords[words[words.count - 1]] else { return false }
+        return b == a + 1 && b <= 30
     }
 
     /// A word that means "stop and listen to me" when Coach is talking and

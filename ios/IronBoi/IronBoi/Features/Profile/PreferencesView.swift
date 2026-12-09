@@ -397,7 +397,7 @@ struct PreferencesView: View {
                 .foregroundStyle(MyoColor.Text.secondary.color)
             CoachVoicePicker(name: $voiceName) { sample in
                 tryVoice.fetchAudio = { [appModel] text, engine in try await appModel.synthesizeSpeech(text, engine: engine) }
-                tryVoice.speak(sample, messageId: "try-voice-\(UUID().uuidString)")
+                tryVoice.speak(sample, messageId: "try-voice-\(UUID().uuidString)", interrupt: true)
             }
             .padding(.bottom, MyoTheme.Spacing.xs)
 

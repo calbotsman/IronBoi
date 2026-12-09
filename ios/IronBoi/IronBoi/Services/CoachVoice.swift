@@ -160,9 +160,13 @@ final class CoachVoice: NSObject, ObservableObject {
         }
     }
 
-    func speak(_ text: String, messageId: String) {
+    /// `interrupt`: say this now, cutting off whatever is playing and
+    /// anything waiting — a voice sample you just tapped, not a line that
+    /// should wait its turn.
+    func speak(_ text: String, messageId: String, interrupt: Bool = false) {
         let spoken = Self.speakable(text)
         guard !spoken.isEmpty else { return }
+        if interrupt { stop() }
         play(Self.chunks(spoken), messageId: messageId, lessonLines: [])
     }
 
