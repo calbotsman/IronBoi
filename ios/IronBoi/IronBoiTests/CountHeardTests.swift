@@ -66,5 +66,9 @@ final class CountHeardTests: XCTestCase {
         XCTAssertFalse(V.looksLikeCounting("give me three sets of eight"))
         XCTAssertFalse(V.looksLikeCounting("It's about right, I guess."))
         XCTAssertFalse(V.looksLikeCounting("I did 3 sets"))
+        // Review: quantities during a rest aren't a set starting.
+        XCTAssertFalse(V.looksLikeCounting("give me 2 3 more minutes"))
+        XCTAssertFalse(V.looksLikeCounting("rest 4 5 minutes"))
+        XCTAssertFalse(V.looksLikeCounting("can I get 2 3 minutes"))
     }
 }
