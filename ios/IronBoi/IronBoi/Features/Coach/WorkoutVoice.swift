@@ -191,7 +191,16 @@ enum WorkoutVoice {
         let filler: Set<String> = ["and", "done", "finished", "set", "that's", "it", "last", "the", "got", "rep", "reps",
                                    "okay", "ok", "uh", "um", "come", "on", "more"]
         let counted = words.filter { Int($0) != nil || numberWords[$0] != nil || soundAlikes[$0] != nil || filler.contains($0) }
-        return Double(counted.count) / Double(words.count) >= (running ? 0.5 : 0.75)
+        if Double(counted.count) / Double(words.count) >= (running ? 0.5 : 0.75) { return true }
+        // Two numbers in a row ("two, three", "four, five") are a count
+        // whatever came before them. 2026-12-09, after a rest: "What? Two,
+        // three." and "Well. Four. Five." were read as talk and the set's
+        // first reps were thrown away.
+        let values = words.map { Int($0) ?? numberWords[$0] }
+        return zip(values, values.dropFirst()).contains { a, b in
+            guard let a, let b else { return false }
+            return b == a + 1 && b <= 30
+        }
     }
 
     /// A word that means "stop and listen to me" when Coach is talking and
