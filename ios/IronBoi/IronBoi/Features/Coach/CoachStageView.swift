@@ -151,6 +151,14 @@ struct CoachStageView: View {
     /// How much of the transcript had been read when the last number
     /// counted: what comes after it is the newest words.
     @State private var countedThrough = 0
+    /// Where in the transcript the current count's words start. A fresh
+    /// "one, two" for the other side arrives in the same transcript as the
+    /// first side's numbers; 2026-12-09 the next word re-read "four… eight"
+    /// and side two jumped straight to 8. Only words from here on count.
+    @State private var countTextStart = 0
+    private func countText(_ transcript: String) -> String {
+        countTextStart > 0 ? String(transcript.dropFirst(min(countTextStart, transcript.count))) : transcript
+    }
     /// Lifts you asked to count one side at a time ("count both sides"),
     /// on top of the ones known to be single-sided. Kept on the phone.
     @AppStorage("eachSideExercises") private var eachSideSaved = ""
@@ -670,12 +678,12 @@ struct CoachStageView: View {
             if voice.isSpeaking, conversationActive, !Self.echoes(heardAll, of: voice.spokenText)
                 || (voice.isSpeaking && conversationActive && appModel.activeWorkout != nil && repCount > 0) {
                 var counted = appModel.activeWorkout != nil
-                    && WorkoutVoice.cutsIn(transcript, repCount: repCount, countBase: countBase)
+                    && WorkoutVoice.cutsIn(countText(transcript), repCount: repCount, countBase: countBase)
                 // Starting a count from nothing is the one case a single
                 // number can't prove is you: "one" is in half of Coach's
                 // sentences. Without echo cancellation it takes "one, two".
                 if counted, repCount == 0, !AudioHub.shared.canTalkOver,
-                   WorkoutVoice.repCount(in: transcript, from: countBase) < 2 {
+                   WorkoutVoice.repCount(in: countText(transcript), from: countBase) < 2 {
                     counted = false
                 }
                 let spoke = !voice.speakingOnDevice && !Self.echoes(heardAll, of: voice.spokenText)
@@ -2306,7 +2314,7 @@ struct CoachStageView: View {
         // A hold is timed, not counted: counting the seconds out loud isn't reps.
         if let exercise = currentExercise, ExerciseKnowledge.isTimed(exercise.name) { return }
         // A fresh transcript (the recognizer restarted): continue from here.
-        if transcript.isEmpty { countBase = repCount; countedThrough = 0; return }
+        if transcript.isEmpty { countBase = repCount; countedThrough = 0; countTextStart = 0; return }
         guard voiceInput.isListening,
               let index = setCount?.exercise ?? currentExerciseIndex,
               let exercise = appModel.activeWorkout?.exercises[index] else { return }
@@ -2332,6 +2340,8 @@ struct CoachStageView: View {
             if tally.startOtherSide(fresh: fresh, at: Date()) {
                 AudioHub.log("other side: \(tally.firstSide ?? 0) on the first, now \(fresh) (heard: \(newest.suffix(30)))")
                 setCount = tally
+                countTextStart = transcript.count - newest.count
+                countBase = 0
                 countedThrough = transcript.count
                 show(notice: tally.firstSideName.map { "\($0.other.rawValue.capitalized) side" } ?? "Other side")
                 AudioHub.shared.play(cue: .tick)
@@ -2340,7 +2350,7 @@ struct CoachStageView: View {
                 return
             }
         }
-        let heard = WorkoutVoice.countHeard(in: transcript, base: countBase, running: repCount)
+        let heard = WorkoutVoice.countHeard(in: countText(transcript), base: countBase, running: repCount)
         var tally = setCount
             ?? SetCount(exercise: index, target: exercise.targetReps, eachSide: eachSide(exercise))
         let step = tally.advance(to: heard, at: Date())
@@ -2419,7 +2429,7 @@ struct CoachStageView: View {
     /// other side never comes, the set is logged with the first side's reps.
     private func switchSides() {
         countBase = 0
-        countedThrough = 0
+        countedThrough = 0; countTextStart = 0
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         // "Right side." once they've said which side they did; else "Other side."
         let cue = setCount?.firstSideName.map { "\($0.other.rawValue.capitalized) side." } ?? "Other side."
@@ -2451,7 +2461,7 @@ struct CoachStageView: View {
             closeCountTask = nil
             setCount = nil
             countBase = 0
-            countedThrough = 0
+            countedThrough = 0; countTextStart = 0
             voiceInput.holdOpen = false
             liveEarsReopened = false
             updateLiveUplink()
@@ -2473,7 +2483,7 @@ struct CoachStageView: View {
         let finished = setCount
         setCount = nil
         countBase = 0
-        countedThrough = 0
+        countedThrough = 0; countTextStart = 0
         voiceInput.holdOpen = false
         liveEarsReopened = false
         updateLiveUplink()
@@ -4086,7 +4096,7 @@ struct CoachStageView: View {
         closeCountTask = nil
         setCount = nil
         countBase = 0
-        countedThrough = 0
+        countedThrough = 0; countTextStart = 0
         voiceInput.holdOpen = false
         conversationActive = false
         awaitingReplyAfter = nil
