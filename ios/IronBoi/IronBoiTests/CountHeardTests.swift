@@ -23,10 +23,25 @@ final class CountHeardTests: XCTestCase {
 
     func testNotCountingStaysNotCounting() {
         // A stray far-off number mid-set doesn't jump the count.
-        XCTAssertEqual(V.countHeard(in: "No. 30.", base: 0, running: 8), 8)
+        XCTAssertEqual(V.countHeard(in: "Uh. 30.", base: 0, running: 8), 8)   // ("No" at 8 is nine: testNoAfterEightIsNine)
         // Describing, not counting.
         XCTAssertLessThanOrEqual(V.countHeard(in: "it was 2 sets at 10 reps", base: 0, running: 8), 8)
         // Nothing running: same as before.
         XCTAssertEqual(V.countHeard(in: "No. 10.", base: 0, running: 0), V.repCount(in: "No. 10.", from: 0))
+    }
+
+    // 2026-12-08: the recogniser wrote "nine" as "No".
+    func testNoAfterEightIsNine() {
+        XCTAssertEqual(WorkoutVoice.repCount(in: "six seven eight no ten"), 10)
+        XCTAssertEqual(WorkoutVoice.repCount(in: "No", from: 8), 9)
+        XCTAssertEqual(WorkoutVoice.countHeard(in: "No. Ten. Eleven.", base: 0, running: 8), 11)
+    }
+
+    func testNoIsNeverASkipOrAStart() {
+        XCTAssertEqual(WorkoutVoice.repCount(in: "no"), 0)
+        XCTAssertEqual(WorkoutVoice.repCount(in: "no", from: 7), 7)   // only ever the very next number
+        XCTAssertEqual(WorkoutVoice.repCount(in: "no", from: 5), 5)
+        XCTAssertFalse(WorkoutVoice.isOnlyCounting("no"))
+        XCTAssertFalse(WorkoutVoice.isOnlyCounting("no I don't know"))
     }
 }
