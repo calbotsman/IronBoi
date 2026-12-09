@@ -156,6 +156,18 @@ enum WorkoutVoice {
         return meaningful.count >= 3 && (isQuestionOrRequest(transcript) || words.count >= 6)
     }
 
+    /// Short words dropped as gym noise, close together, one of them a call
+    /// for attention: you're trying to get MYO, not the room talking.
+    /// 2026-12-09: "So…", "Hey.", "Hello." in 15 s, all dropped, nothing
+    /// answered. One "hey" alone is still the room.
+    static func callsForAttention(_ recentDrops: [String]) -> Bool {
+        guard recentDrops.count >= 2 else { return false }
+        return recentDrops.contains {
+            normalized($0).range(of: #"^\W*(hey|hello|hi|yo|excuse me|you there|are you there|myo)\b"#,
+                                 options: .regularExpression) != nil
+        }
+    }
+
     /// Mid-count, something that isn't a number and isn't "done": a question
     /// or a request Coach should act on, rather than a pause to ignore.
     static func isQuestionOrRequest(_ transcript: String) -> Bool {

@@ -156,6 +156,8 @@ struct CoachStageView: View {
     /// first side's numbers; 2026-12-09 the next word re-read "four… eight"
     /// and side two jumped straight to 8. Only words from here on count.
     @State private var countTextStart = 0
+    /// Short things said mid-workout that were dropped as noise, last 20 s.
+    @State private var recentDrops: [(at: Date, text: String)] = []
     private func countText(_ transcript: String) -> String {
         countTextStart > 0 ? String(transcript.dropFirst(min(countTextStart, transcript.count))) : transcript
     }
@@ -2248,12 +2250,24 @@ struct CoachStageView: View {
             // No hint for these: they're music or other people, not you.
             if currentExerciseIndex != nil, !addressed,
                !short || !WorkoutVoice.worthSendingMidWorkout(text, justAsked: justAsked) {
-                if short { AudioHub.log("dropped mid-workout: \(text.prefix(60))") }
+                if short {
+                    recentDrops = recentDrops.filter { Date().timeIntervalSince($0.at) < 20 } + [(Date(), text)]
+                    if WorkoutVoice.callsForAttention(recentDrops.map(\.text)) {
+                        let said = recentDrops.map(\.text).joined(separator: " ")
+                        recentDrops = []
+                        AudioHub.log("calling for MYO: \(said.prefix(60))")
+                        askedAt = nil
+                        send(said, spoken: true)
+                        return
+                    }
+                    AudioHub.log("dropped mid-workout: \(text.prefix(60))")
+                }
                 markRestartHandled()
                 resumeListening()
                 return
             }
         }
+        recentDrops = []
         askedAt = nil
         send(text, spoken: !typedTurn)
     }

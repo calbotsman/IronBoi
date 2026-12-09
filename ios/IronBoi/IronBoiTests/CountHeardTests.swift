@@ -67,4 +67,11 @@ final class CountHeardTests: XCTestCase {
         XCTAssertFalse(V.looksLikeCounting("It's about right, I guess."))
         XCTAssertFalse(V.looksLikeCounting("I did 3 sets"))
     }
+
+    func testHeyHelloIsCallingForMYO() {
+        XCTAssertTrue(V.callsForAttention(["So...", "Hey.", "Hello."]))
+        XCTAssertTrue(V.callsForAttention(["Hey.", "Hello."]))
+        XCTAssertFalse(V.callsForAttention(["Hey."]))              // once is the room
+        XCTAssertFalse(V.callsForAttention(["Sucks.", "Fuck."]))   // no call
+    }
 }
