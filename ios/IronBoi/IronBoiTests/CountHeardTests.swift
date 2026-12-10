@@ -44,4 +44,15 @@ final class CountHeardTests: XCTestCase {
         XCTAssertFalse(WorkoutVoice.isOnlyCounting("no"))
         XCTAssertFalse(WorkoutVoice.isOnlyCounting("no I don't know"))
     }
+
+    // 2026-12-09, reverse lunge: side two's "one, two" shares a transcript
+    // with side one's "four… eight". Read whole, it's 8; the stage reads
+    // only from where side two began (CoachStageView.countText).
+    func testOtherSideReadsOnlyItsOwnWords() {
+        let whole = "Four. Five. Six. Seven. Eight. One. Two."
+        XCTAssertEqual(V.countHeard(in: whole, base: 0, running: 2), 8)   // the bug
+        let sideTwo = String(whole.dropFirst("Four. Five. Six. Seven. Eight.".count))
+        XCTAssertEqual(V.countHeard(in: sideTwo, base: 0, running: 2), 2)
+        XCTAssertEqual(V.countHeard(in: sideTwo + " three", base: 0, running: 2), 3)
+    }
 }
