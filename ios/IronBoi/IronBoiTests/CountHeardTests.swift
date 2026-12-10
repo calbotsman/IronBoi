@@ -55,4 +55,20 @@ final class CountHeardTests: XCTestCase {
         XCTAssertEqual(V.countHeard(in: sideTwo, base: 0, running: 2), 2)
         XCTAssertEqual(V.countHeard(in: sideTwo + " three", base: 0, running: 2), 3)
     }
+
+    // 2026-12-09: counting after a rest, with a stray word first.
+    func testTwoNumbersInARowAreCountingWhateverCameFirst() {
+        XCTAssertTrue(V.looksLikeCounting("What? Two, three."))
+        XCTAssertTrue(V.looksLikeCounting("Well. Four. Five."))
+        XCTAssertEqual(V.repCount(in: "What? Two, three."), 3)
+        XCTAssertEqual(V.repCount(in: "Well. Four. Five."), 5)
+        // Still talk: no run of numbers.
+        XCTAssertFalse(V.looksLikeCounting("give me three sets of eight"))
+        XCTAssertFalse(V.looksLikeCounting("It's about right, I guess."))
+        XCTAssertFalse(V.looksLikeCounting("I did 3 sets"))
+        // Review: quantities during a rest aren't a set starting.
+        XCTAssertFalse(V.looksLikeCounting("give me 2 3 more minutes"))
+        XCTAssertFalse(V.looksLikeCounting("rest 4 5 minutes"))
+        XCTAssertFalse(V.looksLikeCounting("can I get 2 3 minutes"))
+    }
 }
