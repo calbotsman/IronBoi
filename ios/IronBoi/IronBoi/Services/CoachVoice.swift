@@ -52,7 +52,7 @@ final class CoachVoice: NSObject, ObservableObject {
         AudioHub.log("voice: couldn't speak — shown instead")
         AudioHub.shared.play(cue: .tick)
         for line in lines { onUnspoken?(line) }
-        if gen == generation { finish() }
+        if gen == generation { finishOrNext() }
     }
 
     /// Whether the phone's own voice may stand in when the coach's voice
@@ -160,11 +160,14 @@ final class CoachVoice: NSObject, ObservableObject {
         }
     }
 
-    func speak(_ text: String, messageId: String) {
+    /// `interrupt`: say this now, cutting off whatever is playing and
+    /// anything waiting — a voice sample you just tapped, not a line that
+    /// should wait its turn.
+    func speak(_ text: String, messageId: String, interrupt: Bool = false) {
         let spoken = Self.speakable(text)
         guard !spoken.isEmpty else { return }
-        play(Self.chunks(spoken), messageId: messageId)
-        lines = []
+        if interrupt { stop() }
+        play(Self.chunks(spoken), messageId: messageId, lessonLines: [])
     }
 
     /// Speaks these lines one after another, each its own request, keeping
@@ -172,8 +175,25 @@ final class CoachVoice: NSObject, ObservableObject {
     func speak(lines: [String], messageId: String) {
         let spoken = lines.map(Self.speakable).filter { !$0.isEmpty }
         guard !spoken.isEmpty else { return }
-        play(spoken, messageId: messageId)
-        self.lines = spoken
+        play(spoken, messageId: messageId, lessonLines: spoken)
+    }
+
+    /// Lines asked for while another is still being said. They wait their
+    /// turn instead of cutting it off: 2026-12-09, a workout line was cut
+    /// a second in by a late reply, four times in one session. Only an
+    /// explicit stop() (you cut in, the conversation ended) clears them.
+    private var waiting: [(chunks: [String], messageId: String, lessonLines: [String])] = []
+    /// At most this many wait; past it the oldest waiting line is dropped.
+    private static let maxWaiting = 2
+
+    /// Said to the end: the next waiting line, else done.
+    private func finishOrNext() {
+        if !waiting.isEmpty {
+            let next = waiting.removeFirst()
+            begin(next.chunks, messageId: next.messageId, lessonLines: next.lessonLines)
+        } else {
+            finish()
+        }
     }
 
     /// Coach's voice is off in settings: nothing is said, whoever asks.
@@ -182,14 +202,25 @@ final class CoachVoice: NSObject, ObservableObject {
         didSet { if muted, isSpeaking { stop() } }
     }
 
-    private func play(_ chunks: [String], messageId: String) {
+    private func play(_ chunks: [String], messageId: String, lessonLines: [String]) {
         guard !muted else { return }
         // A chunk of only punctuation is "too small" for the server, and
         // that error used to drop the rest of the reply to the robot voice.
         let chunks = chunks.filter { $0.rangeOfCharacter(from: .alphanumerics) != nil }
         guard !chunks.isEmpty else { return }
+        if isSpeaking {
+            AudioHub.log("voice: waiting its turn (\(chunks.joined(separator: " ").prefix(30)))")
+            waiting.append((chunks, messageId, lessonLines))
+            if waiting.count > Self.maxWaiting { waiting.removeFirst() }
+            return
+        }
+        begin(chunks, messageId: messageId, lessonLines: lessonLines)
+    }
+
+    private func begin(_ chunks: [String], messageId: String, lessonLines: [String]) {
         let spoken = chunks.joined(separator: " ")
-        stop()
+        halt()
+        lines = lessonLines
         spokenText = spoken
         generation += 1
         let gen = generation
@@ -206,7 +237,7 @@ final class CoachVoice: NSObject, ObservableObject {
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
                 guard let self, gen == self.generation else { return }
-                self.finish()
+                self.finishOrNext()
             }
             return
         }
@@ -285,7 +316,7 @@ final class CoachVoice: NSObject, ObservableObject {
                 }
                 await self.hub.play(buffer)
             }
-            if gen == self.generation { self.finish() }
+            if gen == self.generation { self.finishOrNext() }
         }
     }
 
@@ -301,11 +332,17 @@ final class CoachVoice: NSObject, ObservableObject {
 
     /// Stops mid-word — you cut in, or the conversation ended.
     func stop() {
+        waiting.removeAll()
+        halt()
+        finish()
+    }
+
+    /// Whatever is playing stops; waiting lines stay.
+    private func halt() {
         generation += 1
         hub.stopPlayback()
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         fallbackUtterance = nil
-        finish()
     }
 
     private func finish() {
@@ -452,6 +489,6 @@ extension CoachVoice: AVSpeechSynthesizerDelegate {
     private func fallbackFinished(_ utterance: AVSpeechUtterance) {
         guard fallbackUtterance === utterance else { return }
         fallbackUtterance = nil
-        finish()
+        finishOrNext()
     }
 }
