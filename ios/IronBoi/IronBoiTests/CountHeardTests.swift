@@ -71,4 +71,11 @@ final class CountHeardTests: XCTestCase {
         XCTAssertFalse(V.looksLikeCounting("rest 4 5 minutes"))
         XCTAssertFalse(V.looksLikeCounting("can I get 2 3 minutes"))
     }
+
+    func testHeyHelloIsCallingForMYO() {
+        XCTAssertTrue(V.callsForAttention(["So...", "Hey.", "Hello."]))
+        XCTAssertTrue(V.callsForAttention(["Hey.", "Hello."]))
+        XCTAssertFalse(V.callsForAttention(["Hey."]))              // once is the room
+        XCTAssertFalse(V.callsForAttention(["Sucks.", "Fuck."]))   // no call
+    }
 }
