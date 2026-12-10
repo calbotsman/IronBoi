@@ -49,9 +49,27 @@ struct AppRootView: View {
     /// Social prototype — inert unless SocialFeature.isAvailable.
     @ObservedObject private var social = SocialModel.shared
 
+    /// Set when "I agree" is tapped, so the gate lifts at once.
+    @State private var agreedUserId: String?
+
+    private var needsAIConsent: Bool {
+        guard let uid = appModel.user?.uid else { return false }
+        return agreedUserId != uid && !AIConsent.isGiven(for: uid)
+    }
+
     var body: some View {
         Group {
-            if appModel.user != nil && !appModel.profileLoaded {
+            if let uid = appModel.user?.uid, needsAIConsent {
+                // Guideline 5.1.2(i): name the AI providers and get a yes
+                // before onboarding or the coach sends them anything.
+                AIConsentView(
+                    onAgree: {
+                        AIConsent.give(for: uid)
+                        agreedUserId = uid
+                    },
+                    onDecline: { appModel.signOut() }
+                )
+            } else if appModel.user != nil && !appModel.profileLoaded {
                 // Signed in, profile still loading: plain paper, no guessing.
                 PaperBackground().ignoresSafeArea()
             } else if appModel.user != nil && appModel.onboardingStatus != .complete {

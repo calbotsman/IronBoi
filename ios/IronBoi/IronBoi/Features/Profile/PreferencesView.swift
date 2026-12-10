@@ -671,6 +671,36 @@ struct PreferencesView: View {
 
             MyoHairline()
 
+            Link(destination: MyoLinks.privacyPolicy) {
+                HStack {
+                    Text("Privacy policy")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(MyoTheme.Colors.ink)
+                    Spacer()
+                    Image(systemName: "hand.raised")
+                        .foregroundStyle(MyoTheme.Colors.ink.opacity(0.5))
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+
+            MyoHairline()
+
+            Link(destination: MyoLinks.support) {
+                HStack {
+                    Text("Support")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(MyoTheme.Colors.ink)
+                    Spacer()
+                    Image(systemName: "questionmark.circle")
+                        .foregroundStyle(MyoTheme.Colors.ink.opacity(0.5))
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+
+            MyoHairline()
+
             // Apple guideline 5.1.1(v): deletion must be discoverable. Two
             // steps so an accidental tap can't wipe anything.
             Button {

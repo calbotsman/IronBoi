@@ -201,6 +201,10 @@ struct CoachView: View {
                     .foregroundStyle(MyoColor.Text.tertiary.color)
                     .padding(.top, MyoTheme.Spacing.md)
 
+                Link("Privacy policy", destination: MyoLinks.privacyPolicy)
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
+
                 #if DEBUG
                 HStack(spacing: MyoTheme.Spacing.lg) {
                     Button("Preview (no backend)") { appModel.startPreviewSession() }
