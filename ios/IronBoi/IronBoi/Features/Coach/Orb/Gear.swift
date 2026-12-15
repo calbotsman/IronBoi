@@ -7,6 +7,10 @@ enum Gear: Equatable {
     case none
     /// One in each hand.
     case dumbbells
+    /// One in each hand, held like a hammer (palms facing in, thumbs up):
+    /// the handles point up and down instead of across, which is the whole
+    /// difference between a hammer curl and a regular curl.
+    case hammerDumbbells
     /// One held in both hands: goblet squat, overhead extension.
     case dumbbell
     case barbell
@@ -41,6 +45,9 @@ enum Gear: Equatable {
         if has("bodyweight", "body weight", "air squat") { return Gear.none }
         if has("kettlebell", " kb ") { return .kettlebell }
         if has("goblet") { return .dumbbell }
+        // Hammer / neutral grip: only means the grip on a curl ("hammer
+        // strength" is a machine brand, not a grip).
+        if lift == .curl, has("hammer", "neutral grip", "neutral-grip") { return .hammerDumbbells }
         if has("dumbbell", " db ", "arnold", "hammer") {
             return lift == .tricepExtension ? .dumbbell : .dumbbells
         }
@@ -119,6 +126,10 @@ struct GearShape {
         case .dumbbells:
             for hand in [left, right] {
                 out += dumbbell(at: hand, axis: SIMD2(1, 0)).map { $0.grown(from: hand, by: g) }
+            }
+        case .hammerDumbbells:
+            for hand in [left, right] {
+                out += dumbbell(at: hand, axis: SIMD2(0, 1)).map { $0.grown(from: hand, by: g) }
             }
         case .dumbbell:
             out += dumbbell(at: middle, axis: SIMD2(0, 1)).map { $0.grown(from: middle, by: g) }

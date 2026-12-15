@@ -409,7 +409,7 @@ enum Lift: Equatable {
                 // Goblet: the bell held at the chest, elbows tucked under.
                 hand = s + forward * 0.13 - spine * 0.06
                 elbow = s + forward * 0.06 - spine * 0.17
-            case .dumbbells:
+            case .dumbbells, .hammerDumbbells:
                 // Hanging straight down at the sides.
                 elbow = s + SIMD2(0.01, -0.18)
                 hand = s + SIMD2(0.02, -0.35)
