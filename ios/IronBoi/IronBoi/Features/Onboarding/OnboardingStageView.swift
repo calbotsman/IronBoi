@@ -134,9 +134,16 @@ struct OnboardingStageView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                header
-                    .opacity(choosingMode ? 0 : 1)
-                    .background { measure("header") }
+                // Typing: the keyboard takes ~40% of the screen, and the
+                // question, its card and the type bar must all fit above it.
+                // The progress dots and the round buttons (hidden while you
+                // type anyway) give up their room, or the stage overflows
+                // and pushes the type bar down behind the keys.
+                if !showKeyboard {
+                    header
+                        .opacity(choosingMode ? 0 : 1)
+                        .background { measure("header") }
+                }
                 Spacer(minLength: 0)
                 caption
                     .background { measure("caption") }
@@ -170,12 +177,12 @@ struct OnboardingStageView: View {
                     .transition(.asymmetric(
                         insertion: .move(edge: .trailing).combined(with: .opacity),
                         removal: .move(edge: .leading).combined(with: .opacity)))
-                controls
-                    .padding(.horizontal, MyoTheme.Spacing.lg)
-                    .padding(.top, MyoTheme.Spacing.md)
-                    .padding(.bottom, MyoTheme.Spacing.sm)
-                    .opacity(showKeyboard ? 0 : 1)
-                    .allowsHitTesting(!showKeyboard)
+                if !showKeyboard {
+                    controls
+                        .padding(.horizontal, MyoTheme.Spacing.lg)
+                        .padding(.top, MyoTheme.Spacing.md)
+                        .padding(.bottom, MyoTheme.Spacing.sm)
+                }
             }
 
             if planOpen {
