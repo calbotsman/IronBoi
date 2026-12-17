@@ -1,11 +1,9 @@
 # MYO Privacy Policy
 
-<!-- LEGAL REVIEW NEEDED (2026-11-05): "Train with friends" text added for the social prototype (rows in §1, §2, §3, §6). The feature ships behind a flag that is off; have this reviewed before turning it on for testers. -->
-
-**Effective date:** 2026-06-02
+**Effective date:** 2026-12-02
 **Last updated:** 2026-12-02
 
-This is the privacy policy for **MYO** ("MYO," "we," "us"), an AI fitness coaching app for iOS published on the App Store by The Combination Rule LLC (bundle identifier `com.thecombinationrule.ironboi`).
+This is the privacy policy for **MYO** ("MYO," "we," "us"), an AI fitness coaching app for iOS made by The Combination Rule LLC (bundle identifier `com.thecombinationrule.ironboi`).
 
 If you have questions about this policy or your data, contact us at **support@thecombinationrule.com**.
 
@@ -14,8 +12,8 @@ If you have questions about this policy or your data, contact us at **support@th
 ## 1. The short version
 
 - We collect only the data we need to coach you. No advertising, no data brokers, no cross-app tracking.
-- Your data lives in your own private corner of Google Firebase. Other users cannot read it. The one exception is opt-in: if you turn on **Train with friends**, friends you invite see your first name, whether you trained today (yes or no) and your weekly streak — nothing else.
-- You can delete your account and all your data from the app at any time: tap the profile icon on the coach screen, scroll to **Account**, then **Delete account…**.
+- Your data lives in your own private corner of Google Firebase. Other users cannot read it. The one exception is opt-in, and is not switched on in this version of MYO: if **Train with friends** becomes available and you turn it on, friends you invite see your first name, whether you trained today (yes or no) and your weekly streak — nothing else.
+- You can delete your account and all your data from the app at any time: tap the profile icon on the coach screen, scroll to **Account**, then **Delete account…**. Two small records stay behind; section 6 says what they are.
 - We do not sell your data to anyone.
 - MYO's coach is run by AI models from other companies. What you say or type, plus the profile, training history and health details the coach needs, is sent to Google, OpenRouter and (for live voice set to OpenAI) OpenAI to write and speak each reply. Section 11 lists them and what each receives.
 - We will tell you within 60 days if a security incident affects your data (FTC Health Breach Notification Rule).
@@ -38,10 +36,10 @@ The rest of this document spells out the details.
 | **Voice audio** | You talk to the coach: either a voice conversation (the microphone stays open from when you start it until you end it) or dictating a single message | Convert speech to text using Apple's speech recognition — on your iPhone when it supports on-device recognition, otherwise on Apple's servers under Apple's privacy policy. **The audio itself is never sent to our servers** — only the transcribed text. We do not keep audio. The one exception is live voice, below, which is on unless you turn it off. |
 | **Live voice audio (on by default)** | You talk to the coach with **You → Your coach → Live voice** on (it is on by default; turn it off there) | Lets the coach listen and answer in real time. While a live conversation is open, your microphone audio streams **directly from your iPhone to the live voice service** — **OpenAI's Realtime API** or **Google's Gemini Live API**, whichever the app is set to use (You → Your coach → Voice engine) — without passing through our servers, and that service returns the coach's spoken reply. So the live coach knows you, that service also receives the same coaching context a typed message carries: your profile, health-screen notes, plan, recent workouts, saved memory facts and recent conversation. It also sends back a text transcript of both sides, which we save in your coach conversation like any other message. We do not record or keep the audio. During a workout, rep counting stays on your phone and the audio stream pauses while you count. Turn the switch off and nothing is streamed. |
 | **Coach's spoken replies** | The coach reads its replies aloud in a voice conversation | The **text of each spoken reply** (the coach's words, which can include what you asked about) is sent to a text-to-speech service to produce the audio you hear: Google Cloud Text-to-Speech, or — with live voice on, so the app's own lines sound like the live coach — Google's Gemini speech model or OpenAI's speech API. Google Cloud's data-processing terms (https://cloud.google.com/terms/data-processing-addendum), which do not allow Google to use it to train models. |
-| **Train with friends (off unless you turn it on)** | You answer yes to "Train with friends?" or turn it on in **You → Friends**, then invite a friend by link or code and they accept | Friends you have connected with see **only** three things: your first name, whether you trained today (yes or no — not when), and your weekly streak. Never your workouts, weights, body measurements, injuries, health data or conversations. To work out "today" we store the date of your last workout, which only you and our servers can read. The coach may mention, at most once a day, that a friend trained today. We keep a record of your consent. **Leave** on one friend ends that connection for both of you; you both stop seeing each other's three things. Turning Train with friends off ends every connection and deletes your first name, last-workout date and streak from the feature. |
+| **Train with friends (not switched on in this version of MYO; when it is, off unless you turn it on)** | You answer yes to "Train with friends?" or turn it on in **You → Friends**, then invite a friend by link or code and they accept | Friends you have connected with see **only** three things: your first name, whether you trained today (yes or no — not when), and your weekly streak. Never your workouts, weights, body measurements, injuries, health data or conversations. To work out "today" we store the date of your last workout, which only you and our servers can read. The coach may mention, at most once a day, that a friend trained today. We keep a record of your consent. **Leave** on one friend ends that connection for both of you; you both stop seeing each other's three things. Turning Train with friends off ends every connection and deletes your first name, last-workout date and streak from the feature. |
 | **Apple Health: recovery (off unless you turn it on)** | Apple Health, with **You → Training → Coach reads recovery** on and your permission in the Health sheet: resting heart rate, heart rate variability (HRV) and sleep, including what an Apple Watch, Oura, Whoop or Garmin syncs into Health. Nothing else is read for this. | Your iPhone compares the last 24 hours with your own previous four weeks and sends **only a short summary** (today's resting heart rate, HRV and hours asleep, your four-week usual for each, and whether today looks low) with your coach messages and when a live voice conversation starts. It goes to the coach model that writes the reply — Google's Gemini via OpenRouter for typed/spoken messages, OpenAI's Realtime API or Google's Gemini Live API for live voice — so the coach can offer a lighter session on a low day. **We do not store it:** it is deleted from the message as soon as the reply is written, and is never saved to your history or memory. Raw Health samples never leave your phone. Turn the switch off (or remove MYO's access in the Health app) and nothing is read. |
 | **Apple Health: workouts and live heart rate** | Apple Health, with **You → Training → Save workouts to Apple Health** on; a paired Apple Watch, AirPods or heart-rate strap during a workout | Finished workouts are **saved to** Health: the time and type, plus the heart rate and active energy measured during the workout when an Apple Watch or your iPhone's own workout session recorded them. Active energy is read only to show it to you and save it with the workout. During a workout, your current heart rate is read live so the coach can pace your rests; the latest reading is attached to the coach messages you send mid-workout and saved with that message. |
-| **Subscription status** | The App Store, when you subscribe, restore a purchase or open the app | After a 7-day free period MYO needs a paid subscription. Apple takes the payment; **we never see your card or billing details**. Your iPhone shows our servers the App Store's signed record of your subscription, and we keep the product (monthly or yearly), its expiry date, Apple's transaction identifier and whether it was refunded, plus the date your free period started, so the coach works while you're subscribed. |
+| **Subscription status** | The App Store, when you subscribe, restore a purchase or open the app | After a 7-day free period MYO needs a paid subscription. Apple takes the payment; **we never see your card or billing details**. Your iPhone shows our servers the App Store's signed record of your subscription, and we keep the product (monthly or yearly), its expiry date, Apple's transaction identifier and whether it was refunded, and whether it was a real or a test purchase, plus the date your free period started, so the coach works while you're subscribed. Separately we keep a free-period record (section 5) so the free period is given once per Apple Account. **Start over** does not reset your subscription or your free period. |
 | **Usage counters** | App activity (number of messages, token counts per day) | Enforce per-user daily caps so one account can't run up an enormous bill or be abused. |
 | **Audit log** | Server-side, every consent change, memory write, health-ingest, and spend-cap hit | Internal records of what changed and when. The actual content of what changed is never logged — only a one-way hash. |
 
@@ -50,7 +48,7 @@ We do NOT currently collect:
 - **Location** — we don't ask for it and don't use it.
 - **Contacts, photos, or anything else outside our own app's data**.
 
-Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it; and a voice log (what the microphone heard as text, and what the coach did with it) that helps fix voice problems. The voice log leaves your phone only if you choose **Share voice log**, and it is erased when you sign out, start over or delete your account. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.
+Two things stay on your phone and never reach us: a workout you have started but not finished is cached on the device until you finish or discard it; and a voice log (what the microphone heard as text, and what the coach did with it) that helps fix voice problems. The voice log is kept small (the oldest lines are dropped as it grows), leaves your phone only if you choose **Share voice log** and send it somewhere yourself, and is erased when you sign out, start over or delete your account. Like other app files, it is included in your own iPhone backup if you use one. Exercise "watch" links open YouTube in your browser, where Google's privacy policy applies; we don't send YouTube anything about you.
 
 ---
 
@@ -60,7 +58,7 @@ Two things stay on your phone and never reach us: a workout you have started but
 - **To adjust today's session to your recovery (only if you turn it on).** A summary of your resting heart rate, HRV and sleep from Apple Health goes with your coach messages so the coach can offer a lighter session on a low day. It is used for that reply and then deleted; it never changes your plan unless you say yes.
 - **To talk in real time (live voice).** On by default, and you can turn it off: while a live conversation is open your voice streams from your iPhone straight to OpenAI's Realtime API or Google's Gemini Live API (whichever the app is set to use), together with the coaching context described in section 2, and the transcript is saved to your conversation. What you say in a live conversation is also checked by the text model for signs of an emergency.
 - **To speak replies aloud.** In a voice conversation, the text of each coach reply is sent to Google Cloud Text-to-Speech — or, with live voice on, to Google's Gemini speech model or OpenAI's speech API — which returns the audio. If the voice service is unavailable or you reach the daily voice limit, your iPhone's built-in voice reads the reply instead and nothing leaves the device.
-- **To train with friends (only if you turn it on).** When you finish a workout we update what your connected friends can see: your first name, whether you trained today (yes or no), and your weekly streak. We store the date of your last workout to work this out; friends never see the date. The coach can see the same three things about friends who also turned it on, and may mention one of them at most once a day ("Sam trained today, your turn"). Nothing about bodies, weights, injuries or health is ever shared.
+- **To train with friends (not in this version of MYO; only if you turn it on).** When you finish a workout we update what your connected friends can see: your first name, whether you trained today (yes or no), and your weekly streak. We store the date of your last workout to work this out; friends never see the date. The coach can see the same three things about friends who also turned it on, and may mention one of them at most once a day ("Sam trained today, your turn"). Nothing about bodies, weights, injuries or health is ever shared.
 - **To save your progress.** Workouts, daily checks, and your custom plan are stored so you can see them across devices and sessions.
 - **To enforce safety limits.** Per-user daily caps on messages, model tokens, and spoken-reply characters prevent abuse. Hitting a cap is recorded in your audit log.
 - **To tell whether MYO is working.** Once a day we count, across all users, things like how many people finished a first workout or trained twice in a week. The result is totals only, with no names or account IDs, and nothing new is collected to make it. Training-day reminders, if you turn them on, are scheduled on your iPhone; nothing about them is sent to us.
@@ -86,12 +84,12 @@ If you are outside the United States, your data will be transferred to and proce
 
 | Category | Retention |
 |---|---|
-| Account, profile and health-screen answers, workouts, daily checks, coach history, confirmed memory | Until you delete your account (or wipe it with **Start over**). We do not delete inactive accounts automatically today; if that changes, we will email you first. |
+| Account, profile and health-screen answers, workouts, daily checks, coach history, confirmed memory | Until you delete your account (or wipe it with **Start over**, which keeps your sign-in, your subscription record and your daily usage counters). We do not delete inactive accounts automatically today; if that changes, we will email you first. |
 | **Proposed memory facts** (coach-inferred, not yet confirmed) | 14 days from creation. After that they are no longer shown or used, and they are erased with the rest of your account. |
 | Audit log entries | As long as the rest of your account; deleted with it. |
 | Server error logs (account ID and error codes, no content) | Up to 90 days. |
-| **Free-period record** | A one-way hash of your Apple sign-in identifier and the date your free period began, kept after account deletion so the free period is given once per Apple Account. It cannot be turned back into your identifier and holds nothing else. |
-| Deletion tombstone (`{ userId, deletedAt, requestedBy }`) | 7 years, for our records that a deletion request was processed. Never includes the deleted content itself. |
+| **Free-period record** | A scrambled copy (a one-way SHA-256 hash) of the identifier Apple gives us when you sign in, and the date your free period began. Nothing else. It is made when your free period starts and **stays after you delete your account**, so the free period is given once per Apple Account. We cannot work your identifier, name or email out of it, and it is not linked to any of your deleted data. But if you sign in to MYO again with the same Apple Account, it lets us see that the free period was already used. We keep it for as long as MYO offers a free period. |
+| Deletion tombstone (`{ userId, deletedAt, requestedBy }`) | 7 years, for our records that a deletion request was processed. It holds your old MYO account ID (a random string that no longer opens any account), the date, and who asked. Never the deleted content itself. |
 
 ---
 
@@ -104,12 +102,14 @@ Two paths:
    - Revoke all your sign-in sessions so any other devices can't keep using your account
    - Write a tombstone at `deletedAccounts/{your_uid}` with the deletion timestamp
    - Delete your sign-in record (your Apple user identifier, and your email and name if you shared them) from Firebase Authentication, and ask Apple to revoke MYO's Sign in with Apple access
-   - Delete our record of your subscription (product, expiry, Apple's transaction identifier, free-period start). **Deleting your account does not cancel an App Store subscription**: cancel it in your Apple Account settings, or Apple will keep charging you.
+   - Delete our record of your subscription (product, expiry, Apple's transaction identifier, and the free-period date stored with your account). **Deleting your account does not cancel an App Store subscription**: cancel it in your Apple Account settings, or Apple will keep charging you.
    - If you used Train with friends: remove every friend connection (for both people), any open invite, and what your friends could see
 
 2. **Email.** Send a deletion request from the email address associated with your account to support@thecombinationrule.com. We will process it within 30 days.
 
 Deletion is permanent. We cannot recover the data once it's gone.
+
+**What stays after deletion.** Two small records, both described in section 5: the deletion tombstone, and the free-period record (a one-way hash of your Apple sign-in identifier with the date your free period began). Server error logs that mention your old account ID age out within 90 days. Apple keeps its own record of any purchase you made.
 
 ---
 
@@ -122,7 +122,8 @@ Depending on where you live, you may have additional rights:
 - **Right to delete.** Via in-app **Delete Account** or by emailing us.
 - **Right to portability.** Email us; we can export your data as JSON.
 - **California (CCPA/CPRA).** Same rights as above, plus the right to know what categories of data we collect, the right to opt out of any sale (we don't sell), and the right not to be discriminated against for exercising your rights.
-- **EEA/UK (GDPR).** Same rights, plus right to lodge a complaint with your local supervisory authority. Lawful basis for our processing is "performance of a contract" (you asked us to coach you) and "legitimate interests" (security and abuse prevention, balanced against your privacy).
+- **Washington and Nevada.** Our [Consumer Health Data Privacy Policy](https://iron-boi.vercel.app/consumer-health-data.html) sets out your rights over health data under those states' laws.
+- **EEA/UK (GDPR).** Same rights, plus right to lodge a complaint with your local supervisory authority. Lawful basis for our processing is "performance of a contract" (you asked us to coach you) and "legitimate interests" (security and abuse prevention, balanced against your privacy). For the health information you give us (health-screen answers, injuries, heart rate, recovery summaries) we rely on your explicit consent, which you give on the "Before you start" screen and can withdraw by turning the feature off or deleting your account.
 
 ---
 
@@ -148,8 +149,8 @@ Despite these measures, no system is perfect.
 
 MYO is a "vendor of personal health records" under the FTC's Health Breach Notification Rule. If we discover a breach of security affecting unsecured user-identifiable health information (e.g., your workouts, daily checks, voice transcripts containing health detail, Apple Health recovery summaries while a reply is being written), we will:
 
-1. Notify affected users within **60 days** of discovery, by email and an in-app notice.
-2. If more than 500 users are affected, notify the FTC within 60 days and post a notice on our website.
+1. Notify affected users without unreasonable delay, and no later than **60 days** after we discover it, by email and an in-app notice.
+2. If 500 or more people are affected, notify the FTC at the same time and post a notice on our website; if 500 or more of them live in one state, also notify news media there. Smaller breaches are reported to the FTC in a yearly log.
 3. Include in the notice: what happened, what information was involved, what we are doing about it, what you can do to protect yourself, and how to contact us.
 
 ---

@@ -32,7 +32,7 @@ Everything here matches what the app does in the build cut after these changes (
 >
 > MYO is for adults 18+. It is not medical advice: if something hurts, it will tell you to see a clinician.
 >
-> Free for 7 days. After that MYO needs a subscription: $4.99 a month or $39.99 a year, auto-renewing; cancel any time in your Apple Account settings.
+> Free for 7 days from your first sign-in, once per Apple Account. After that MYO needs a subscription: $4.99 a month or $39.99 a year. It renews automatically until you cancel; cancel any time in your Apple Account settings.
 >
 > Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 > Privacy policy: https://iron-boi.vercel.app/privacy-policy.html
@@ -62,7 +62,7 @@ For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking 
 |---|---|
 | Contact Info → **Name** | From Sign in with Apple, if shared |
 | Contact Info → **Email Address** | From Sign in with Apple (may be a relay address) |
-| Identifiers → **User ID** | Firebase account ID |
+| Identifiers → **User ID** | Firebase account ID; also the free-period record (a one-way hash of the Apple sign-in identifier, kept after account deletion) |
 | Health & Fitness → **Health** | Health-screen answers from setup (conditions such as heart, blood pressure, diabetes, pregnancy; symptoms; doctor's clearance), injuries or limitations, height and weight; live heart rate saved with mid-workout coach messages; recovery summary (resting HR, HRV, sleep) sent to the coach, not stored |
 | Health & Fitness → **Fitness** | Workouts, sets, reps, weights |
 | User Content → **Audio Data** | Live voice streams your mic to OpenAI or Google while a live conversation is open; not stored |
@@ -72,11 +72,11 @@ For each type below: **Collected = Yes, Linked to user = Yes, Used for tracking 
 | Usage Data → **Product Interaction** | Daily message/token counters for per-user spend caps |
 | Purchases → **Purchase History** | Subscription status from the App Store: product, expiry, Apple's transaction id, refund flag |
 
-Not collected: location, contacts, photos, browsing, financial info (Apple takes the payment; MYO never sees card details), diagnostics, advertising data.
+Not collected: location, contacts, photos, browsing, financial info (Apple takes the payment; MYO never sees card details), diagnostics, advertising data. One judgement call: the backend's error logs carry the account ID and an error code for up to 90 days. There is no crash or analytics SDK in the app, so this is left as not collected; if you would rather over-declare, add Diagnostics → Other Diagnostic Data (linked, App Functionality) here and in the manifest.
 
 The app's `PrivacyInfo.xcprivacy` lists the same types (Sensitive Info, Other Data and Product Interaction were added after build 76).
 
-Social ("Train with friends") ships switched off. If it's turned on before submission, add: Contact Info → Name (first name shown to friends) is already covered above; nothing else new.
+Social ("Train with friends") ships switched off, and the privacy policy says it is not switched on in this version. Before it is turned on: have the policy's friends text reviewed again and take those words out. If it's turned on before submission, add: Contact Info → Name (first name shown to friends) is already covered above; nothing else new.
 
 ---
 
@@ -167,5 +167,29 @@ Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in pr
 5. **Spend safety** (section 5b): provider limits, Anonymous sign-in off, App Check on.
 5a. **Deploy the privacy policy and support page** (they publish from `public/` when this merges) and check the live pages show the subscription text.
 5b. **Subscription products** (section 5a): create the two products, finish the Paid Apps agreement, set the two backend settings, and buy once with a sandbox tester on the device run.
-6. **Seller name.** An Individual account publishes as Josh Long. Converting the account to The Combination Rule LLC (needs the D-U-N-S) changes it for every app; it doesn't block submitting now.
+6. **Seller name.** See section 6. An Individual account publishes as Josh Long; converting to The Combination Rule LLC needs the D-U-N-S.
 7. In App Store Connect, choose the new build (not 76) for version 1.0 and submit.
+
+---
+
+## 6. Legal points still open (second legal read, 2026-12-02)
+
+Not legal advice; these are the places a lawyer or the owner has to decide.
+
+**Seller identity.** While the developer account is an Individual account, the App Store shows the seller as Josh Long, and Apple's licence agreement and the subscription sale are between the user and Josh personally. The LLC does not stand between him and a claim from the app until the account is converted.
+- *Shipping before the conversion:* keep Copyright as `2026 The Combination Rule LLC` only if the LLC really owns the app (otherwise use the owner's name). The policy, support page and terms say MYO is "made by" the LLC, which stays true. Add one sentence to the policy intro and the support page: "On the App Store the seller is shown as Joshua Long, the owner of The Combination Rule LLC." Subscription money, tax forms and the Paid Apps agreement are in his name.
+- *After the conversion:* the seller name changes to the LLC for every app, with the same Team ID and app. Take that sentence out, redo the Paid Apps agreement, banking and tax forms in the LLC's name, and check the Sign in with Apple key and the subscription products still work.
+- Safest order for a health-adjacent app: wait for the D-U-N-S and ship as the LLC.
+
+**Terms of use.** Apple's standard EULA is enough to pass review, but it says nothing about medical advice, AI mistakes, exercise risk, the 18+ rule or the free period. A short MYO terms page is drafted at `legal/terms-of-use.md` (`public/terms-of-use.html`, hosted but unlinked and hidden from search engines). To adopt it after a lawyer has read sections 5, 11 and 12 and named the governing state:
+- point `MyoLinks.termsOfUse` (in `AIConsentView.swift`) at `https://iron-boi.vercel.app/terms-of-use.html`, and add a "Terms of use" link beside the privacy policy link on the sign-in screen, the consent screen and the Account card;
+- change the description line to `Terms of use: https://iron-boi.vercel.app/terms-of-use.html` (the page itself links Apple's EULA, which stays the licence in App Store Connect);
+- change "links to the terms (Apple's standard EULA)" in the review notes to match, and take the `noindex` line out of the HTML.
+
+**Washington and Nevada health-data laws.** MYO collects health conditions, so Washington's My Health My Data Act and Nevada's SB 370 apply once someone in those states uses it; neither has a small-business exemption. `public/consumer-health-data.html` is the separate policy they ask for, linked from the privacy policy and the support page. Still needed: a link to it in the app (Account card, next to Privacy policy), and a server-side record of the "I agree" on the consent screen (today it is saved only on the phone).
+
+**Where MYO is sold.** The policy covers people outside the US, but selling in the EU or UK brings duties a one-person company has not met yet: a local representative (GDPR Article 27), Apple's EU "trader" listing with a public address and phone number, and signed data-processing terms with Google, OpenAI and OpenRouter. Simplest for 1.0: in App Store Connect → Pricing and Availability, sell in the United States only, and widen later.
+
+**Subscription disclosures.** The paywall shows price, period, that it renews and how to cancel, and the free week is not an Apple trial and takes no payment details, so it is not a "free-to-pay" offer under California's Automatic Renewal Law. One thing to tighten in the app: the renewal sentence sits in the scrolling text while the Subscribe button is pinned, so at large text sizes it can be off screen when the button is pressed. Put that sentence directly above the button.
+
+**To confirm with the providers.** The policy says Google, OpenRouter and OpenAI may not train on user content. Check the OpenRouter account's data settings and accept each provider's data-processing terms so that stays true.
