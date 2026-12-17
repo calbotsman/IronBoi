@@ -46,6 +46,11 @@ struct PreferencesView: View {
     @State private var lastSaveSucceeded: Bool?
     @State private var saveGeneration = 0
     @State private var contentVisible = false
+    #if DEBUG
+    @State private var shotPushed = false
+    static let shotScreen: String? = ProcessInfo.processInfo.environment["MYO_SCREEN"]
+        .flatMap { ["memory", "history"].contains($0) ? $0 : nil }
+    #endif
     @State private var showDeleteAccountConfirm = false
     @State private var showStartOverConfirm = false
     @State private var showDeleteAccountFinalConfirm = false
@@ -106,7 +111,17 @@ struct PreferencesView: View {
             .onAppear {
                 draft = appModel.profile
                 withAnimation(.easeOut(duration: 0.2)) { contentVisible = true }
+                #if DEBUG
+                if Self.shotScreen != nil { shotPushed = true }
+                #endif
             }
+            #if DEBUG
+            // MYO_SCREEN=memory|history: open on that screen, pushed from
+            // here as a tap would, for simulator captures (App Store set).
+            .navigationDestination(isPresented: $shotPushed) {
+                if Self.shotScreen == "memory" { MemoryReviewView() } else { RecordView() }
+            }
+            #endif
             .onChange(of: appModel.profile) { previous, next in
                 // Changed elsewhere (the setup card, the coach): follow it,
                 // unless you were mid-edit here. Comparing with the PREVIOUS

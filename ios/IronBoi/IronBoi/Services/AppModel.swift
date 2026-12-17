@@ -3388,8 +3388,8 @@ extension AppModel {
         let now = Date()
         return [
             MemoryFact(id: "pf1", category: "safety_note",
-                       content: "Tweaked my left shoulder last Tuesday, sore on overhead presses",
-                       source: "user_stated", state: "confirmed", happenedOn: "2026-06-16", until: nil,
+                       content: "Left shoulder is sore on overhead presses",
+                       source: "user_stated", state: "confirmed", happenedOn: nil, until: nil,
                        createdAt: now.addingTimeInterval(-86_400 * 4), expiresAt: nil),
             MemoryFact(id: "pf2", category: "equipment",
                        content: "Hotel gym with dumbbells only until the 30th",

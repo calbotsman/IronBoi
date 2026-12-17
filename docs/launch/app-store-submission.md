@@ -48,7 +48,7 @@ Everything here matches what the app does in the build cut after these changes (
 
 **Copyright:** `2026 The Combination Rule LLC`
 
-**Screenshots:** 6.9" iPhone (required): onboarding, coach mid-set with rep count, workout card, captions + sound sheet, recovery offer, history. Plus Apple Watch screenshots (workout page, heart rate page).
+**Screenshots:** `docs/app-store/screenshots/2026-12-02/`. Upload `frames/01` to `06` (6.9" iPhone, 1320×2868, in that order) and `raw/watch/01` to `03` (Apple Watch). The README there has the headline per frame and how to re-render.
 
 ---
 
@@ -163,7 +163,7 @@ Done: privacy policy and support page hosted; Anonymous + Apple sign-in on in pr
 1. **Sign in with Apple key in Firebase** (prod). Without it the Apple token revoke on account deletion fails (deletion still works). Apple Developer → Keys → + → Sign in with Apple (primary App ID `com.thecombinationrule.ironboi`) → download the .p8. Then Firebase console → ironboi-prod → Authentication → Sign-in method → Apple → OAuth code flow: Team ID, Key ID, paste the .p8.
 2. **New build and backend deploy.** After build 76 the app gained the AI consent screen, privacy policy and support links, and the fuller privacy manifest; the `deleteAccount` function now also deletes the sign-in record. Cut a new build, deploy functions to prod, and use that build below.
 3. **Full device run on the new build** against prod: onboarding → workout → Health saved → live voice → delete a throwaway account.
-4. **Screenshots** (iPhone 6.9" + Watch).
+4. **Screenshots:** set ready in `docs/app-store/screenshots/2026-12-02/` (six iPhone frames, three Watch). Upload them; the paywall review screenshot for the subscriptions is still to take (from Xcode, so the StoreKit prices load).
 5. **Spend safety** (section 5b): provider limits, Anonymous sign-in off, App Check on.
 5a. **Deploy the privacy policy and support page** (they publish from `public/` when this merges) and check the live pages show the subscription text.
 5b. **Subscription products** (section 5a): create the two products, finish the Paid Apps agreement, set the two backend settings, and buy once with a sandbox tester on the device run.
