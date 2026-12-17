@@ -2,7 +2,7 @@ import StoreKit
 import SwiftUI
 
 /// The free week is over: subscribe to keep the coach. Also opened from
-/// Account during the week ("See plans"), where it can be closed.
+/// Account during the week ("See subscription plans"), where it can be closed.
 /// Apple guideline 3.1.2: the price, the period, that it renews, and links
 /// to the terms and the privacy policy are all on this screen.
 struct PaywallView: View {
@@ -10,7 +10,7 @@ struct PaywallView: View {
     @ObservedObject private var store = BillingStore.shared
     @Environment(\.dismiss) private var dismiss
 
-    /// Opened by choice (Account → See plans): shows a close button.
+    /// Opened by choice (Account → See subscription plans): shows a close button.
     var dismissible = false
 
     @State private var selectedId = BillingStore.yearlyId
@@ -51,18 +51,23 @@ struct PaywallView: View {
                         }
 
                         if store.products.isEmpty {
-                            HStack(spacing: MyoTheme.Spacing.sm) {
-                                if store.loadingProducts { ProgressView() }
-                                Text(store.loadingProducts ? "Loading plans…" : "Plans didn't load. Check your connection.")
-                                    .myoStyle(.body)
-                                    .foregroundStyle(MyoColor.Text.secondary.color)
-                                Spacer()
+                            // Stacked, not side by side: at large text the
+                            // button squeezed the message into a thin column.
+                            VStack(alignment: .leading, spacing: 0) {
+                                HStack(spacing: MyoTheme.Spacing.sm) {
+                                    if store.loadingProducts { ProgressView() }
+                                    Text(store.loadingProducts ? "Loading plans…" : "Plans didn't load. Check your connection.")
+                                        .myoStyle(.body)
+                                        .foregroundStyle(MyoColor.Text.secondary.color)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 if !store.loadingProducts {
                                     Button("Try again") { Task { await store.loadProducts() } }
                                         .font(.body.weight(.semibold))
                                         .frame(minHeight: 44)
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         } else {
                             VStack(spacing: MyoTheme.Spacing.sm) {
                                 ForEach(store.products, id: \.id) { product in
@@ -90,24 +95,26 @@ struct PaywallView: View {
                             .foregroundStyle(MyoColor.Text.secondary.color)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        HStack(spacing: MyoTheme.Spacing.lg) {
+                        linkRow {
                             Link("Terms of use", destination: MyoLinks.termsOfUse)
+                                .frame(minHeight: 44)
                             Link("Privacy policy", destination: MyoLinks.privacyPolicy)
+                                .frame(minHeight: 44)
                         }
                         .font(.footnote.weight(.semibold))
-                        .frame(minHeight: 44)
 
                         if !dismissible {
                             // The paywall stands in front of Account, so the
                             // ways out live here too.
-                            HStack(spacing: MyoTheme.Spacing.lg) {
+                            linkRow {
                                 Button("Sign out") { appModel.signOut() }
+                                    .frame(minHeight: 44)
                                 Button(appModel.isOnboardingBusy ? "Deleting…" : "Delete account…") { confirmDelete = true }
                                     .disabled(appModel.isOnboardingBusy)
+                                    .frame(minHeight: 44)
                             }
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(MyoColor.Text.secondary.color)
-                            .frame(minHeight: 44)
                         }
                     }
                     .padding(.horizontal, MyoTheme.Spacing.lg)
@@ -185,11 +192,22 @@ struct PaywallView: View {
         store.products.first { $0.id == selectedId } ?? store.products.first
     }
 
+    /// Two small links side by side; one under the other when the text is
+    /// too large for both to fit on a line.
+    private func linkRow<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let links = content()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: MyoTheme.Spacing.lg) { links }
+            VStack(alignment: .leading, spacing: 0) { links }
+        }
+    }
+
     private func point(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MyoTheme.Spacing.sm) {
             Image(systemName: "checkmark")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(MyoTheme.Colors.coachAmber)
+                .accessibilityHidden(true)
             Text(text)
                 .myoStyle(.body)
                 .foregroundStyle(MyoColor.Text.primary.color)
