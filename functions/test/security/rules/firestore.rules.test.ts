@@ -117,16 +117,16 @@ describe("Firestore rules isolation", () => {
     );
   });
 
-  it("coachMessage_owner_create_user_role_queued", async () => {
+  it("server_only_coachMessage_owner_create_user_role_queued", async () => {
     const db = await authedDb(USER_A);
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(db, `users/${USER_A}/coachSessions/s1/messages/m1`), userMessage()),
     );
   });
 
-  it("coachMessage_owner_create_with_input_mode_and_structured_answer", async () => {
+  it("server_only_coachMessage_owner_create_with_input_mode_and_structured_answer", async () => {
     const db = await authedDb(USER_A);
-    await assertSucceeds(
+    await assertFails(
       setDoc(
         doc(db, `users/${USER_A}/coachSessions/s1/messages/m1`),
         userMessage({
@@ -148,15 +148,15 @@ describe("Firestore rules isolation", () => {
     );
   });
 
-  it("coachMessage_owner_create_with_coach_style", async () => {
+  it("server_only_coachMessage_owner_create_with_coach_style", async () => {
     const db = await authedDb(USER_A);
-    await assertSucceeds(
+    await assertFails(
       setDoc(
         doc(db, `users/${USER_A}/coachSessions/s1/messages/m1`),
         userMessage({ inputMode: "live_voice", coachTips: "quiet", coachTone: "calm" }),
       ),
     );
-    await assertSucceeds(
+    await assertFails(
       setDoc(
         doc(db, `users/${USER_A}/coachSessions/s1/messages/m2`),
         userMessage({ messageId: "m2", coachTips: "brief", coachTone: "hype" }),

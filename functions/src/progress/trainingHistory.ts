@@ -581,6 +581,7 @@ export function buildTrainingRecap(input: {
   sessionId: string;
   sessions: Session[];
   nextWeights: TrainingRecapType["nextWeights"];
+  nextReps?: NonNullable<TrainingRecapType["nextReps"]>;
   streakWeeks: number;
 }): TrainingRecapType {
   const index = input.sessions.findIndex((session) => session.sessionId === input.sessionId);
@@ -605,6 +606,7 @@ export function buildTrainingRecap(input: {
   return TrainingRecap.parse({
     records: session?.sessionId ? recordsForSession(input.sessions, session.sessionId).slice(0, 5).map((record) => PersonalRecordSchema.parse(record)) : [],
     nextWeights: input.nextWeights.slice(0, 10),
+    ...(input.nextReps && input.nextReps.length > 0 ? { nextReps: input.nextReps.slice(0, 10) } : {}),
     comparedToLast: comparedToLast.slice(0, 10),
     volumeLb: Math.round(session?.volumeLb ?? 0),
     ...(sameDay ? { previousVolumeLb: Math.round(sameDay.volumeLb) } : {}),

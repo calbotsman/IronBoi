@@ -49,9 +49,42 @@ struct AppRootView: View {
     /// Social prototype — inert unless SocialFeature.isAvailable.
     @ObservedObject private var social = SocialModel.shared
 
+    /// Set when "I agree" is tapped, so the gate lifts at once.
+    @State private var agreedUserId: String?
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The free week is over and nothing's been bought (BillingStore).
+    private var needsSubscription: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MYO_PAYWALL_PREVIEW"] == "1" { return appModel.user != nil }
+        #endif
+        // Never in the middle of a workout: logging stays open, and the
+        // paywall waits until the session is finished or put away.
+        return appModel.user != nil && appModel.entitlement?.blocksApp == true && appModel.activeWorkout == nil
+    }
+
+    private var needsAIConsent: Bool {
+        guard let uid = appModel.user?.uid else { return false }
+        return agreedUserId != uid && !AIConsent.isGiven(for: uid)
+    }
+
     var body: some View {
         Group {
-            if appModel.user != nil && !appModel.profileLoaded {
+            if let uid = appModel.user?.uid, needsAIConsent {
+                // Guideline 5.1.2(i): name the AI providers and get a yes
+                // before onboarding or the coach sends them anything.
+                AIConsentView(
+                    onAgree: {
+                        AIConsent.give(for: uid)
+                        agreedUserId = uid
+                    },
+                    onDecline: { appModel.signOut() },
+                    onDelete: { Task { await appModel.deleteAccount() } }
+                )
+            } else if needsSubscription {
+                PaywallView()
+            } else if appModel.user != nil && !appModel.profileLoaded {
                 // Signed in, profile still loading: plain paper, no guessing.
                 PaperBackground().ignoresSafeArea()
             } else if appModel.user != nil && appModel.onboardingStatus != .complete {
@@ -68,6 +101,15 @@ struct AppRootView: View {
         }
         .task {
             appModel.start()
+            BillingStore.shared.start(appModel)
+        }
+        // Who may use the coach: read at sign-in and each time the app comes
+        // back to the front (the free week can end while it's away).
+        .task(id: appModel.user?.uid) {
+            await BillingStore.shared.refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await BillingStore.shared.refresh() } }
         }
         // Social prototype: with the flag off none of these do anything —
         // refresh() returns at once, the sheet never shows, links are ignored.

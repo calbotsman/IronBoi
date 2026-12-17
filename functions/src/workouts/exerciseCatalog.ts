@@ -262,7 +262,26 @@ const ALIASES: Record<string, string> = {
 
 /** Done for time (a hold, a carry or cardio): the plan's reps are seconds. */
 export function isTimedExercise(name: unknown): boolean {
-  return typeof name === "string" && (lookupExercise(name)?.timed === true || isCardioExercise(name));
+  return typeof name === "string"
+    && (lookupExercise(name)?.timed === true || isCardioExercise(name) || intervalFor(name) !== undefined);
+}
+
+// Interval work named by its clock: "HIIT Sprints (20s on/10s off)", "Bike
+// 30 on 30 off". Each set is one round of `work` seconds; the app rests
+// `rest` seconds between rounds. Same pattern as the app (ios
+// Models/ExerciseKnowledge.swift intervalPattern).
+export const INTERVAL_PATTERN =
+  "(\\d{1,3})\\s*(?:s|secs?|seconds?)?\\s*on\\s*[/,;·-]?\\s*(\\d{1,3})\\s*(?:s|secs?|seconds?)?\\s*off\\b";
+const INTERVAL = new RegExp(INTERVAL_PATTERN, "i");
+
+export function intervalFor(name: unknown): { workSec: number; restSec: number } | undefined {
+  if (typeof name !== "string") return undefined;
+  const match = INTERVAL.exec(name);
+  if (!match) return undefined;
+  const workSec = Number(match[1]);
+  const restSec = Number(match[2]);
+  if (!(workSec >= 5 && workSec <= 600 && restSec >= 3 && restSec <= 600)) return undefined;
+  return { workSec, restSec };
 }
 
 // Cardio added to a workout ("I'm adding indoor cycling today", "20 minutes

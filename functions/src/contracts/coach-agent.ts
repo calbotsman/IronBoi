@@ -831,6 +831,7 @@ export const ProgressionEventKind = z.enum([
   "deload",              // two missed-rep holds → down 10%
   "changed_in_workout",  // the user (or the coach, by voice) lifted a different weight than prescribed
   "plan_change",         // an approved plan adjustment changed it
+  "reps_changed",        // the user's rep target for the lift changed (theirs, or kept from a finish card); weight unchanged
 ]);
 
 export const ProgressionEvent = z.object({
@@ -955,6 +956,12 @@ export const TrainingRecap = z.object({
     toLb: z.number().nonnegative().max(2000),
     reason: z.string().max(160),
   }).strict()).max(10),
+  // Rep targets changed for next time: the user changed them in this session.
+  nextReps: z.array(z.object({
+    exerciseName: z.string().min(1).max(80),
+    fromReps: z.number().int().nonnegative().max(500),
+    toReps: z.number().int().nonnegative().max(500),
+  }).strict()).max(10).optional(),
   // Per lift vs the last time it was done (top set): weight and reps deltas.
   comparedToLast: z.array(z.object({
     exerciseName: z.string().min(1).max(80),
@@ -1049,6 +1056,7 @@ export const AuditEventType = z.enum([
   // No review card means the audit log is the only record that it happened.
   "exercise_swapped",
   "exercise_baseline_rebaselined",
+  "exercise_reps_rebaselined",
   "profile_name_set",
   // Goal, experience, equipment or schedule changed after onboarding (from
   // the You screen or by telling the coach); the plan may be rebuilt.

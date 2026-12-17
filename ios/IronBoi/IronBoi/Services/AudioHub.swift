@@ -240,6 +240,14 @@ final class AudioHub {
     }
 
     /// The on-phone voice log, if anything has been written to it.
+    /// The log holds what the mic heard: it goes when the person does
+    /// (sign out, start over, delete account).
+    static func deleteLog() {
+        guard let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("audio-log.txt") else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     static var logFileURL: URL? {
         guard let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent("audio-log.txt"),

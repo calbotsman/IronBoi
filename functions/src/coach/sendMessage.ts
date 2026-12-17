@@ -20,7 +20,8 @@ import { safeLogger } from "../logging/safeLogger.js";
 export const IosCoachMessageRequest = z.object({
   sessionId: z.string().min(1),
   messageId: z.string().min(1),
-  content: z.string().min(1),
+  // Long enough for a dictated ramble; a megabyte of text is not a message.
+  content: z.string().min(1).max(6000),
   timestamp: z.string().datetime(),
   toolCallIds: z.array(z.string()).default([]),
   inputMode: CoachInputMode.default("text"),

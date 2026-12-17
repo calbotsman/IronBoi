@@ -168,6 +168,9 @@ struct FinishWorkoutResponse: Decodable {
     // prescribed. Proposals only — the server writes nothing until
     // applyExerciseBaselines is called from the finish card.
     let baselineSuggestions: [BaselineSuggestion]?
+    /// Rep counts the sets kept ending on, when they weren't the target.
+    /// Proposals too: applyRepTargets commits the ones the user keeps.
+    let repSuggestions: [RepSuggestion]?
     /// What the coach says as the workout ends — built by the server from
     /// the logged sets. Missing when it couldn't be built (older backend).
     let recap: WorkoutRecap?
@@ -178,7 +181,7 @@ struct FinishWorkoutResponse: Decodable {
     let trainingRecap: TrainingRecapModel?
 
     private enum CodingKeys: String, CodingKey {
-        case ok, activeWorkout, baselineSuggestions, recap, trainingRecap
+        case ok, activeWorkout, baselineSuggestions, repSuggestions, recap, trainingRecap
     }
 
     init(from decoder: Decoder) throws {
@@ -186,6 +189,7 @@ struct FinishWorkoutResponse: Decodable {
         ok = try container.decode(Bool.self, forKey: .ok)
         activeWorkout = try container.decode(ActiveWorkoutSession.self, forKey: .activeWorkout)
         baselineSuggestions = try container.decodeIfPresent([BaselineSuggestion].self, forKey: .baselineSuggestions)
+        repSuggestions = try? container.decodeIfPresent([RepSuggestion].self, forKey: .repSuggestions)
         // A recap in a shape this build doesn't know costs the recap, not the workout.
         recap = try? container.decodeIfPresent(WorkoutRecap.self, forKey: .recap)
         let separate = try? container.decodeIfPresent(TrainingRecapModel.self, forKey: .trainingRecap)
@@ -221,20 +225,35 @@ struct TrainingRecapModel: Equatable {
         let deltaReps: Int?
     }
 
+    /// A rep target you changed in the workout, kept for next time.
+    struct NextReps: Equatable, Identifiable {
+        var id: String { exerciseName }
+        let exerciseName: String
+        let fromReps: Int
+        let toReps: Int
+    }
+
     let records: [PersonalRecordModel]
     let nextWeights: [NextWeight]
     let comparedToLast: [ComparedToLast]
     let volumeLb: Double
     let previousVolumeLb: Double?
     let streakWeeks: Int
+    var nextReps: [NextReps] = []
 
-    /// Worth a card: a record, a weight going up, or a streak running.
-    var hasNews: Bool { !records.isEmpty || !nextWeights.isEmpty || streakWeeks > 0 }
+    /// Worth a card: a record, a weight or rep target changing, or a streak running.
+    var hasNews: Bool { !records.isEmpty || !nextWeights.isEmpty || !nextReps.isEmpty || streakWeeks > 0 }
 }
 
 extension TrainingRecapModel: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case records, nextWeights, comparedToLast, volumeLb, previousVolumeLb, streakWeeks
+        case records, nextWeights, nextReps, comparedToLast, volumeLb, previousVolumeLb, streakWeeks
+    }
+
+    private struct RawNextReps: Decodable {
+        let exerciseName: String?
+        let fromReps: Int?
+        let toReps: Int?
     }
 
     // Every field optional, so one odd entry drops that entry, not the recap.
@@ -286,6 +305,11 @@ extension TrainingRecapModel: Decodable {
         volumeLb = (try? container.decodeIfPresent(Double.self, forKey: .volumeLb)) ?? 0
         previousVolumeLb = try? container.decodeIfPresent(Double.self, forKey: .previousVolumeLb)
         streakWeeks = (try? container.decodeIfPresent(Int.self, forKey: .streakWeeks)) ?? 0
+        let rawReps = try? container.decodeIfPresent([RawNextReps].self, forKey: .nextReps)
+        nextReps = (rawReps ?? []).compactMap { raw in
+            guard let name = raw.exerciseName, let from = raw.fromReps, let to = raw.toReps else { return nil }
+            return NextReps(exerciseName: name, fromReps: from, toReps: to)
+        }
     }
 }
 
@@ -389,6 +413,16 @@ struct BaselineSuggestion: Decodable, Equatable, Identifiable {
     let exerciseName: String
     let fromLb: Double
     let toLb: Double
+}
+
+/// "You stopped at 10 each set": a proposed change to the reps the plan asks
+/// for on one exercise, for the user to keep or decline after the workout.
+struct RepSuggestion: Decodable, Equatable, Identifiable {
+    var id: String { exerciseName }
+
+    let exerciseName: String
+    let fromReps: Int
+    let toReps: Int
 }
 
 // MARK: - Progress summary (derivedSummaries/progress_current)

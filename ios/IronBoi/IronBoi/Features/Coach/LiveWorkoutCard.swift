@@ -335,6 +335,9 @@ struct LiveWorkoutCard: View {
         if ExerciseKnowledge.isCardio(exercise.name) {
             return ExerciseKnowledge.durationText(seconds: ExerciseKnowledge.seconds(exercise.name, target: exercise.targetReps) * max(1, exercise.targetSets))
         }
+        if let interval = ExerciseKnowledge.interval(exercise.name) {
+            return "\(exercise.targetSets) × \(interval.work) s on / \(interval.rest) s off"
+        }
         return "\(exercise.targetSets) × \(exercise.targetReps)\(ExerciseKnowledge.isTimed(exercise.name) ? " s" : "")"
     }
 
@@ -345,7 +348,8 @@ struct LiveWorkoutCard: View {
         let next = min(exercise.completedSetCount + 1, exercise.targetSets)
         let weight = appModel.workingWeight(for: exercise)
         let load = weight > 0 ? " · \(WeightLoad.label(weight, for: exercise.name))" : ""
-        let target = ExerciseKnowledge.isTimed(exercise.name) ? "\(exercise.targetReps) s hold" : "\(exercise.targetReps) reps"
+        let target = ExerciseKnowledge.interval(exercise.name).map { "\($0.work) s on, \($0.rest) s off" }
+            ?? (ExerciseKnowledge.isTimed(exercise.name) ? "\(exercise.targetReps) s hold" : "\(exercise.targetReps) reps")
         return "Set \(next) of \(exercise.targetSets) · \(target)\(load)"
     }
 }
