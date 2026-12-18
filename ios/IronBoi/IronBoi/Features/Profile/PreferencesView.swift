@@ -701,7 +701,8 @@ struct PreferencesView: View {
 
             // Always there once known, so the plans can be found (and bought)
             // before the free week ends, and by App Review.
-            if let entitlement = appModel.entitlement {
+            if let entitlement = appModel.entitlement,
+               BillingStore.sellingEnabled || entitlement.isSubscribed {
                 MyoHairline()
                 Button {
                     if entitlement.isSubscribed { showManageSubscription = true } else { showPlans = true }

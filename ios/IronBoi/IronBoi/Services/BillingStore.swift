@@ -30,6 +30,12 @@ struct EntitlementResponse: Decodable {
 final class BillingStore: ObservableObject {
     static let shared = BillingStore()
 
+    /// False while MYO ships free: hides the plans row in Settings and the
+    /// "free for 7 days" line at sign-up. Turn on together with the server's
+    /// MYO_BILLING_ENFORCED, in the update that submits the subscriptions,
+    /// once the developer account belongs to the LLC.
+    static let sellingEnabled = false
+
     static let monthlyId = "com.thecombinationrule.ironboi.sub.monthly"
     static let yearlyId = "com.thecombinationrule.ironboi.sub.yearly"
     static let productIds = [yearlyId, monthlyId]

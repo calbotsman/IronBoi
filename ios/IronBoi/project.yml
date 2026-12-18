@@ -10,7 +10,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: 1.1.0
-    CURRENT_PROJECT_VERSION: 80
+    CURRENT_PROJECT_VERSION: 81
 packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk.git

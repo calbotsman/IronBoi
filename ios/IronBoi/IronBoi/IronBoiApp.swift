@@ -61,7 +61,7 @@ struct AppRootView: View {
         #endif
         // Never in the middle of a workout: logging stays open, and the
         // paywall waits until the session is finished or put away.
-        return appModel.user != nil && appModel.entitlement?.blocksApp == true && appModel.activeWorkout == nil
+        return BillingStore.sellingEnabled && appModel.user != nil && appModel.entitlement?.blocksApp == true && appModel.activeWorkout == nil
     }
 
     private var needsAIConsent: Bool {

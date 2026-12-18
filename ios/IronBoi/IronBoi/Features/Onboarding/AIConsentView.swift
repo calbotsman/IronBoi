@@ -81,10 +81,12 @@ struct AIConsentView: View {
                             .foregroundStyle(MyoColor.Text.secondary.color)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text("MYO is free for 7 days. After that it needs a subscription, shown with its price before you pay anything.")
-                            .myoStyle(.body)
-                            .foregroundStyle(MyoColor.Text.secondary.color)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if BillingStore.sellingEnabled {
+                            Text("MYO is free for 7 days. After that it needs a subscription, shown with its price before you pay anything.")
+                                .myoStyle(.body)
+                                .foregroundStyle(MyoColor.Text.secondary.color)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
 
                         if onDelete != nil {
                             Button("Delete my account instead…") { confirmDelete = true }
