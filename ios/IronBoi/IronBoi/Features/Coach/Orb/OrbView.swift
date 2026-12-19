@@ -665,10 +665,11 @@ struct OrbView: View {
     @AppStorage(YouColor.storageKey) private var youHex = YouColor.defaultHex
     @AppStorage(CoachColor.storageKey) private var coachHex = CoachColor.defaultHex
     @State private var model = OrbModel()
+    @ObservedObject private var screen = ScreenCover.shared
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: calm ? 1.0 / 30 : nil)) { _ in
+            TimelineView(.animation(minimumInterval: calm ? 1.0 / 30 : nil, paused: screen.covered)) { _ in
                 let size = geo.size
                 let _ = model.step(phase: phase, you: you.reading, agent: agent.reading,
                                    size: size, anchor: anchor(in: size),
