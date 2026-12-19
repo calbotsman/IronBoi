@@ -148,7 +148,9 @@ struct GearShape {
             // arms instead of dangling; low and side-on it passes between
             // the legs.
             let elbow = (SIMD2(joints[4].x, joints[4].y) + SIMD2(joints[7].x, joints[7].y)) / 2
-            let along = direction(elbow, middle)
+            // Forearm pointing straight at you (the top of a curl): it has
+            // no on-screen direction, so the bell sits up, not on its side.
+            let along = simd_distance(elbow, middle) > 0.05 ? direction(elbow, middle) : SIMD2<Float>(0, 1)
             let low = sideOn && middle.y < joints[2].y
             for hand in hands {
                 out += kettlebell(at: hand, along: along, depth: low ? .between : .held)

@@ -305,6 +305,22 @@ enum Lift: Equatable {
             }
             joints = j
         }
+        if self == .curl, gear == .kettlebell {
+            // A kettlebell curl is one bell held by the horns in both hands,
+            // down the middle; elbows stay at the sides.
+            let mid = (joints[5].x + joints[8].x) / 2
+            joints[5].x = mid - 0.04
+            joints[8].x = mid + 0.04
+            // One bell, so the arms move as one: no trailing arm, and the
+            // elbows mirror each other so the bell stays upright.
+            let height = (joints[5].y + joints[8].y) / 2
+            joints[5].y = height
+            joints[8].y = height
+            let elbowY = (joints[4].y + joints[7].y) / 2
+            let elbowOut = (abs(joints[4].x - mid) + abs(joints[7].x - mid)) / 2
+            joints[4].y = elbowY; joints[4].x = mid - elbowOut
+            joints[7].y = elbowY; joints[7].x = mid + elbowOut
+        }
         if gear == .pullupBar {
             // The bar stays put and the body rises to it.
             let grip = (joints[5].y + joints[8].y) / 2
