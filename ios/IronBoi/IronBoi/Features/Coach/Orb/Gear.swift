@@ -7,6 +7,10 @@ enum Gear: Equatable {
     case none
     /// One in each hand.
     case dumbbells
+    /// One in each hand, held like a hammer (palms facing in, thumbs up):
+    /// the handles point up and down instead of across, which is the whole
+    /// difference between a hammer curl and a regular curl.
+    case hammerDumbbells
     /// One held in both hands: goblet squat, overhead extension.
     case dumbbell
     case barbell
@@ -38,9 +42,13 @@ enum Gear: Equatable {
     static func named(_ name: String, lift: Lift) -> Gear? {
         let n = " " + name.lowercased().replacingOccurrences(of: "-", with: " ") + " "
         func has(_ words: String...) -> Bool { words.contains { n.contains($0) } }
-        if has("bodyweight", "body weight", "air squat") { return Gear.none }
+        // No band to draw: empty hands, not a dumbbell or a barbell.
+        if has("bodyweight", "body weight", "air squat", " band ", "banded", "resistance band") { return Gear.none }
         if has("kettlebell", " kb ") { return .kettlebell }
         if has("goblet") { return .dumbbell }
+        // Hammer / neutral grip: only means the grip on a curl ("hammer
+        // strength" is a machine brand, not a grip).
+        if lift == .curl, has("hammer", "neutral grip", "neutral-grip") { return .hammerDumbbells }
         if has("dumbbell", " db ", "arnold", "hammer") {
             return lift == .tricepExtension ? .dumbbell : .dumbbells
         }
@@ -120,6 +128,10 @@ struct GearShape {
             for hand in [left, right] {
                 out += dumbbell(at: hand, axis: SIMD2(1, 0)).map { $0.grown(from: hand, by: g) }
             }
+        case .hammerDumbbells:
+            for hand in [left, right] {
+                out += dumbbell(at: hand, axis: SIMD2(0, 1)).map { $0.grown(from: hand, by: g) }
+            }
         case .dumbbell:
             out += dumbbell(at: middle, axis: SIMD2(0, 1)).map { $0.grown(from: middle, by: g) }
         case .barbell:
@@ -136,7 +148,9 @@ struct GearShape {
             // arms instead of dangling; low and side-on it passes between
             // the legs.
             let elbow = (SIMD2(joints[4].x, joints[4].y) + SIMD2(joints[7].x, joints[7].y)) / 2
-            let along = direction(elbow, middle)
+            // Forearm pointing straight at you (the top of a curl): it has
+            // no on-screen direction, so the bell sits up, not on its side.
+            let along = simd_distance(elbow, middle) > 0.05 ? direction(elbow, middle) : SIMD2<Float>(0, 1)
             let low = sideOn && middle.y < joints[2].y
             for hand in hands {
                 out += kettlebell(at: hand, along: along, depth: low ? .between : .held)

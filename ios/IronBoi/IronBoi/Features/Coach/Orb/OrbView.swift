@@ -628,7 +628,7 @@ struct OrbView: View {
     let you: VoiceMeter
     let agent: VoiceMeter
     let focus: CGPoint?
-    let director: BodyDirector
+    @ObservedObject var director: BodyDirector
     var scale: CGFloat = 1
     /// The exercise being demonstrated during a workout, if any.
     var loop: ExerciseMotion? = nil
@@ -668,7 +668,7 @@ struct OrbView: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation) { _ in
+            TimelineView(.animation(minimumInterval: calm ? 1.0 / 30 : nil)) { _ in
                 let size = geo.size
                 let _ = model.step(phase: phase, you: you.reading, agent: agent.reading,
                                    size: size, anchor: anchor(in: size),
@@ -712,6 +712,16 @@ struct OrbView: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Nothing fast on screen: no one talking, no lift, no count, no big
+    /// act. The body only breathes and drifts, which reads the same at 30
+    /// frames a second as at 60, for half the battery. Anything that moves
+    /// quickly goes back to 60 at once. The springs step on real time, so
+    /// the motion itself doesn't change, only how often it's drawn.
+    private var calm: Bool {
+        phase == .rest && loop == nil && demo == nil && lesson == nil && !counting && !youTalking
+            && !stagedBloops && director.move == nil
     }
 
     /// Converts the resting point from points to shader units.
