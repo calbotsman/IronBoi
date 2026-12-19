@@ -47,8 +47,26 @@ struct ExerciseMotion: Equatable {
         self.spec = spec
     }
 
+    /// Exercises whose defining feature no demo here can show: the body
+    /// would do something else under that name (a barbell bench press for
+    /// "Incline Walk", a biceps curl for "Nordic Hamstring Curl", a front
+    /// plank for "Side Plank"). No demo beats a wrong one: the blob stays a
+    /// blob and the name and cues carry it.
+    private static let noHonestDemo = [
+        "nordic", "inverted row", "sandbag", "suitcase", "pike", "side plank", #"step[- ]?ups?"#,
+        "bulgarian", "split squat", "good morning", "floor press", #"hanging (leg|knee)"#, "toes to bar",
+        "hip thrust", #"(single|one)[- ]leg (romanian|rdl|deadlift)"#,
+    ].joined(separator: "|")
+    /// Cardio has no demo. "Walking Lunges" is a lunge and "Farmer Walk" a
+    /// carry, so those keep theirs.
+    private static let cardio = #"\b(walk|walking|jog|jogging|run|running|treadmill|sprints?|stairs?|bike|cycling|rower|erg)\b"#
+
     /// Best guess from an exercise name, or nil when nothing fits.
     static func match(_ name: String) -> ExerciseMotion? {
+        let lowered = name.lowercased()
+        if lowered.range(of: noHonestDemo, options: .regularExpression) != nil { return nil }
+        if lowered.range(of: cardio, options: .regularExpression) != nil,
+           lowered.range(of: #"lunge|carry|farmer"#, options: .regularExpression) == nil { return nil }
         if let spec = MoveLibrary.match(name) {
             let gear = spec.takesGear ? Gear.named(name, lift: .authored) ?? spec.defaultGear : Gear.none
             return ExerciseMotion(spec: spec, gear: gear)
@@ -59,7 +77,9 @@ struct ExerciseMotion: Equatable {
         let incline: Float = lift == .benchPress ? (n.contains("incline") ? 0.6 : n.contains("decline") ? -0.3 : 0) : 0
         // A lat pulldown is done sitting at the machine unless it says otherwise.
         let machineSeat = lift == .pullDown && n.range(of: #"pull ?-?down|lat pull"#, options: .regularExpression) != nil
-        let stance = Stance.named(in: n) ?? (machineSeat ? .seated : .standing)
+        // An incline curl is done sitting back on an incline bench.
+        let benchCurl = lift == .curl && n.contains("incline")
+        let stance = Stance.named(in: n) ?? (machineSeat || benchCurl ? .seated : .standing)
         var motion = ExerciseMotion(lift, Gear.match(name, lift: lift), incline: incline, stance: stance)
         if lift == .pushups {
             if n.contains("decline") || n.contains("feet elevated") { motion.feetUp = 0.24 }

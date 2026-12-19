@@ -42,7 +42,8 @@ enum Gear: Equatable {
     static func named(_ name: String, lift: Lift) -> Gear? {
         let n = " " + name.lowercased().replacingOccurrences(of: "-", with: " ") + " "
         func has(_ words: String...) -> Bool { words.contains { n.contains($0) } }
-        if has("bodyweight", "body weight", "air squat") { return Gear.none }
+        // No band to draw: empty hands, not a dumbbell or a barbell.
+        if has("bodyweight", "body weight", "air squat", " band ", "banded", "resistance band") { return Gear.none }
         if has("kettlebell", " kb ") { return .kettlebell }
         if has("goblet") { return .dumbbell }
         // Hammer / neutral grip: only means the grip on a curl ("hammer
