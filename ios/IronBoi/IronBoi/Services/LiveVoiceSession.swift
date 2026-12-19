@@ -1297,11 +1297,17 @@ final class LiveVoiceSession: ObservableObject {
             analyzer.process(buffer, into: meter)
             // No socket check: between connections SocketBox holds the
             // audio (up to ~6 s) and sends it once the next one is ready.
-            guard let chunk = uplink.append(buffer) else { return }
-            let message = openAI
-                ? "{\"type\":\"input_audio_buffer.append\",\"audio\":\"\(chunk.base64EncodedString())\"}"
-                : "{\"realtimeInput\":{\"audio\":{\"data\":\"\(chunk.base64EncodedString())\",\"mimeType\":\"audio/pcm;rate=16000\"}}}"
-            box.send(message)
+            let out = uplink.append(buffer)
+            for chunk in out.chunks {
+                let message = openAI
+                    ? "{\"type\":\"input_audio_buffer.append\",\"audio\":\"\(chunk.base64EncodedString())\"}"
+                    : "{\"realtimeInput\":{\"audio\":{\"data\":\"\(chunk.base64EncodedString())\",\"mimeType\":\"audio/pcm;rate=16000\"}}}"
+                box.send(message)
+            }
+            // Gone quiet: tell Gemini the stream paused, so it doesn't wait
+            // on more. OpenAI's own turn detection has already heard the
+            // silence that closed the gate.
+            if out.wentQuiet, !openAI { box.send(#"{"realtimeInput":{"audioStreamEnd":true}}"#) }
         }
         tapInstalled = true
         if !hub.engine.isRunning { try? hub.start() }
@@ -1444,6 +1450,25 @@ private final class PongBox: @unchecked Sendable {
 private final class MicUplink: @unchecked Sendable {
     private let lock = NSLock()
     private var pending = Data()
+
+    // MARK: Quiet gate (battery)
+    //
+    // Streaming the mic nonstop kept the phone's radio busy for the whole
+    // conversation, silence included: a big part of the battery drain.
+    // Now audio goes out only around sound: from just before it starts
+    // (the pre-roll, so no first syllable is clipped) until a couple of
+    // seconds after it stops (so the coach's own turn detection hears the
+    // pause and answers as before). The threshold follows the room: it
+    // opens on anything clearly above the noise floor, so a quiet voice at
+    // arm's length still gets through.
+    private var gateOpenUntil = Date.distantPast
+    private var gateWasOpen = false
+    private var noiseFloor: Float = 1e-6
+    private var preRoll: [Data] = []
+    /// ~600 ms of audio from before the gate opened.
+    private static let preRollChunks = 6
+    /// How long the gate stays open after the last sound.
+    private static let hang: TimeInterval = 2.0
     private var ratio: Double = 3
     private var chunkBytes = 3_200
     private var _coachSpeaking = false
@@ -1479,18 +1504,30 @@ private final class MicUplink: @unchecked Sendable {
         _coachSpeaking = false
     }
 
-    func append(_ buffer: AVAudioPCMBuffer) -> Data? {
-        guard let channel = buffer.floatChannelData?[0] else { return nil }
+    func append(_ buffer: AVAudioPCMBuffer) -> (chunks: [Data], wentQuiet: Bool) {
+        guard let channel = buffer.floatChannelData?[0] else { return ([], false) }
         let count = Int(buffer.frameLength)
         lock.lock(); defer { lock.unlock() }
-        if _muted || (_halfDuplex && _coachSpeaking) { pending.removeAll(keepingCapacity: true); return nil }
+        if _muted || (_halfDuplex && _coachSpeaking) {
+            pending.removeAll(keepingCapacity: true)
+            preRoll.removeAll()
+            gateWasOpen = false
+            return ([], false)
+        }
         let outCount = Int(Double(count) / ratio)
-        guard outCount > 0 else { return nil }
+        guard outCount > 0 else { return ([], false) }
         var samples = [Int16](repeating: 0, count: outCount)
         var energy: Float = 0
         for i in 0..<count { energy += channel[i] * channel[i] }
+        let level = energy / Float(max(count, 1))
         // About -40 dBFS: speech close to the phone, above room noise.
-        if energy / Float(max(count, 1)) > 0.0001 { _lastVoiceAt = Date() }
+        if level > 0.0001 { _lastVoiceAt = Date() }
+        // The floor sinks fast to quiet and rises slowly, so a voice
+        // doesn't become the floor.
+        noiseFloor = level < noiseFloor ? level : noiseFloor + (level - noiseFloor) * 0.002
+        // About 5 dB over the room, and never below about -55 dBFS.
+        let now = Date()
+        if level > max(3e-6, noiseFloor * 3) { gateOpenUntil = now.addingTimeInterval(Self.hang) }
         for i in 0..<outCount {
             let position = Double(i) * ratio
             let low = min(Int(position), count - 1), high = min(low + 1, count - 1)
@@ -1499,9 +1536,19 @@ private final class MicUplink: @unchecked Sendable {
             samples[i] = Int16(max(-1, min(1, value)) * 32767)
         }
         samples.withUnsafeBufferPointer { pending.append(Data(buffer: $0)) }
-        guard pending.count >= chunkBytes else { return nil }
+        guard pending.count >= chunkBytes else { return ([], false) }
         let chunk = pending
         pending = Data()
-        return chunk
+        let open = now < gateOpenUntil
+        defer { gateWasOpen = open }
+        if open {
+            // Just opened: what came right before goes first.
+            let out = gateWasOpen ? [chunk] : preRoll + [chunk]
+            preRoll.removeAll()
+            return (out, false)
+        }
+        preRoll.append(chunk)
+        if preRoll.count > Self.preRollChunks { preRoll.removeFirst(preRoll.count - Self.preRollChunks) }
+        return ([], gateWasOpen)
     }
 }

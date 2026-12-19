@@ -17,10 +17,12 @@ struct WorkoutAtmosphere: View {
     /// enough for the colour.
     private static let frameInterval: TimeInterval = 1.0 / 20
 
+    @ObservedObject private var screen = ScreenCover.shared
+
     var body: some View {
         ZStack {
             if active {
-                TimelineView(.animation(minimumInterval: reduceMotion ? 1 : Self.frameInterval)) { timeline in
+                TimelineView(.animation(minimumInterval: reduceMotion ? 1 : Self.frameInterval, paused: screen.covered)) { timeline in
                     GeometryReader { geo in
                         Rectangle()
                             .fill(Color.white)
@@ -43,5 +45,34 @@ struct WorkoutAtmosphere: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+
+/// The phone is in a pocket or face down on the bench during a workout.
+/// iOS turns the screen off then (the proximity sensor, as in a call), and
+/// the full-screen animations pause: nobody can see them, and they were the
+/// biggest steady cost of a workout. The mic, counting and the coach's
+/// voice carry on; the moment the phone comes out, the screen and the
+/// animations are back. Only on during a workout.
+final class ScreenCover: ObservableObject {
+    static let shared = ScreenCover()
+    @Published private(set) var covered = false
+    private var observer: NSObjectProtocol?
+
+    func watch(_ on: Bool) {
+        let device = UIDevice.current
+        guard device.isProximityMonitoringEnabled != on else { return }
+        device.isProximityMonitoringEnabled = on
+        if on, observer == nil {
+            observer = NotificationCenter.default.addObserver(
+                forName: UIDevice.proximityStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.covered = UIDevice.current.proximityState
+            }
+        } else if !on {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            covered = false
+        }
     }
 }

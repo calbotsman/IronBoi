@@ -503,6 +503,7 @@ struct CoachStageView: View {
         .onDisappear {
             live.stop()
             UIApplication.shared.isIdleTimerDisabled = false
+            ScreenCover.shared.watch(false)
         }
         .onAppear {
             keepAwake()
@@ -4161,6 +4162,7 @@ struct CoachStageView: View {
     /// that never comes can't swallow a real one later.
     private func keepAwake() {
         UIApplication.shared.isIdleTimerDisabled = conversationActive || live.isActive || appModel.activeWorkout != nil
+        ScreenCover.shared.watch(appModel.activeWorkout != nil)
     }
 
     /// The sentence being said now, from a live caption that grows as it's
