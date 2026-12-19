@@ -145,6 +145,7 @@ final class AudioHub {
             try session.setCategory(.playAndRecord, mode: .default, options: Self.categoryOptions)
             Self.log("category set: options=\(session.categoryOptions.rawValue)")
         }
+        if !sessionActive { Self.keepMusicSmooth(session) }
         try session.setActive(true, options: .notifyOthersOnDeactivation)
         sessionActive = true
         if Self.headphones(in: session.currentRoute) { headphonesConnected = true }
@@ -189,6 +190,20 @@ final class AudioHub {
             try engine.start()
             engineStarted = true
         }
+    }
+
+    /// Your music lagged and glitched while the mic was open, even with
+    /// Coach silent. The audio hardware is shared: whatever sample rate and
+    /// buffer size we ask for, Spotify has to run at too. Unasked, a
+    /// play-and-record session drops to a tiny buffer (and may switch the
+    /// sample rate), which starves other apps' playback. So: keep the rate
+    /// the hardware is already at, and ask for a music-sized buffer. The
+    /// mic doesn't need low latency; it only counts reps and hears speech.
+    private static func keepMusicSmooth(_ session: AVAudioSession) {
+        let rate = session.sampleRate
+        if rate > 0 { try? session.setPreferredSampleRate(rate) }
+        try? session.setPreferredIOBufferDuration(0.023)
+        log("music-smooth: rate \(Int(rate)) Hz, buffer asked 23 ms (was \(Int(session.ioBufferDuration * 1000)) ms)")
     }
 
     private func wantsEchoCancellation(_ session: AVAudioSession) -> Bool {
